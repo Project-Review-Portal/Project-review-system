@@ -2,6 +2,7 @@
   "name": "project-review-system",
   "version": "1.0.0",
   "dependencies": {
+    "animejs": "^5.0.0",
     "axios": "^1.10.0",
     "docx": "^9.5.1",
     "dotenv": "^16.5.0",

@@ -216,11 +216,7 @@ app.listen(PORT, () => {
                 }
             }
         }
-
-        // Run session migration and default initialization
-        const { ensureDefaultSessionAndMigrate } = require('./scripts/migrateSessions');
-        await ensureDefaultSessionAndMigrate();
     } catch (e) {
-        console.error('Error ensuring default users & sessions:', e.message);
+        console.error('Error ensuring default users:', e.message);
     }
 })();
