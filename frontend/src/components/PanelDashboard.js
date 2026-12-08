@@ -69,14 +69,14 @@ const PanelDashboard = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#faf8f3]">
+        <div className="min-h-screen bg-[#0b1120]">
             <Navbar user={user} onLogout={handleLogout} />
             <main style={mainStyle} className="min-h-[calc(100vh-4rem)]">
                 <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
                     <div>
                     {isBasePanelDashboard && (
                         <div className="au-card-accent p-6 sm:p-8 mb-6">
-                            <h2 className="font-institutional text-2xl font-bold text-[#0f2336] mb-4">Panel Member Dashboard</h2>
+                            <h2 className="text-2xl font-bold text-slate-100 mb-4">Panel Member Dashboard</h2>
                             {loadingRules ? (
                                 <div className="mb-4 text-blue-700">Loading rules...</div>
                             ) : rulesError ? (

@@ -58,37 +58,37 @@ const AdminSessionProgrammes = () => {
 
     return (
         <div className="max-w-5xl mx-auto space-y-6 pb-12">
-            {/* Institutional Session Header */}
+            {/* Dark Navy Session Header */}
             <div className="au-card-accent p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
                 <div>
                     <div className="flex items-center gap-2.5 flex-wrap mb-2">
                         <button
                             onClick={() => navigate('/admin-dashboard')}
-                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f2336] hover:text-[#9e7622] bg-[#faf8f3] px-3 py-1.5 rounded-lg border border-[#dcd5c6] transition"
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-blue-300 bg-[#162238] px-3 py-1.5 rounded-lg border border-[#26354d] transition"
                         >
                             <span>← Back to Sessions</span>
                         </button>
                         {session?.isCurrent && (
-                            <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-[#fdf8ea] text-[#8a6116] border border-[#e7ce93]">
+                            <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/35">
                                 Current Term
                             </span>
                         )}
                         {session?.isAdvanced && (
-                            <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-[#0f2336] text-[#f0cf7b]">
+                            <span className="px-2.5 py-1 text-[11px] font-bold rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/35">
                                 Advanced
                             </span>
                         )}
                         {session?.isReadOnly && (
-                            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-[#f3f1eb] text-[#5b6878] border border-[#dcd5c6]">
+                            <span className="inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold rounded-full bg-slate-700/40 text-slate-300 border border-slate-600/50">
                                 <LockIcon className="w-3 h-3" />
                                 Read-Only
                             </span>
                         )}
                     </div>
-                    <h1 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336]">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-slate-100">
                         {session ? session.name : 'Session Programmes'}
                     </h1>
-                    <p className="text-sm text-[#5b6878] mt-1">
+                    <p className="text-sm text-slate-400 mt-1">
                         Select an academic programme below or access Global Management directly from the left navigation sidebar.
                     </p>
                 </div>
@@ -96,30 +96,30 @@ const AdminSessionProgrammes = () => {
 
             {/* Programmes Grid / List */}
             <div className="au-card p-6 space-y-4">
-                <div className="flex items-center justify-between border-b border-[#e5dfd3] pb-3">
+                <div className="flex items-center justify-between border-b border-[#1e2d48] pb-3">
                     <div>
-                        <h2 className="text-sm font-bold uppercase tracking-wider text-[#0f2336]">
+                        <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200">
                             Available Programmes
                         </h2>
-                        <p className="text-xs text-[#5b6878]">Manage student registrations, review panels, marks, and attendance per programme.</p>
+                        <p className="text-xs text-slate-400">Manage student registrations, review panels, marks, and attendance per programme.</p>
                     </div>
-                    <span className="px-2.5 py-1 rounded-md bg-[#faf8f3] border border-[#e5dfd3] font-mono text-xs font-semibold text-[#0f2336] tabular-nums">
+                    <span className="px-2.5 py-1 rounded-md bg-[#162238] border border-[#26354d] font-mono text-xs font-semibold text-blue-300 tabular-nums">
                         {programmes.length} Total
                     </span>
                 </div>
 
                 {loading ? (
-                    <div className="text-[#5b6878] text-sm animate-pulse py-6">Loading programmes...</div>
+                    <div className="text-slate-400 text-sm animate-pulse py-6">Loading programmes...</div>
                 ) : programmes.length === 0 ? (
-                    <div className="p-10 text-center bg-[#faf8f3] border border-dashed border-[#d7d0c3] rounded-xl text-[#5b6878]">
-                        <div className="w-12 h-12 rounded-full bg-[#0f2336] text-[#f0cf7b] flex items-center justify-center mx-auto mb-3">
+                    <div className="p-10 text-center bg-[#0d1526] border border-dashed border-[#26354d] rounded-xl text-slate-400">
+                        <div className="w-12 h-12 rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-400 flex items-center justify-center mx-auto mb-3">
                             <LayersIcon className="w-5 h-5" />
                         </div>
-                        <div className="font-bold text-[#0f2336] mb-1">No programmes added yet</div>
-                        <p className="text-xs text-[#5b6878] mb-4">Add programmes (e.g. B.E. CSE, M.E. Big Data) via Global Management in the left sidebar.</p>
+                        <div className="font-bold text-slate-100 mb-1">No programmes added yet</div>
+                        <p className="text-xs text-slate-400 mb-4">Add programmes (e.g. B.E. CSE, M.E. Big Data) via Global Management in the left sidebar.</p>
                         <button
                             onClick={() => navigate(`/admin-dashboard/session/${sessionId}/global-management?section=programmes`)}
-                            className="bg-[#0f2336] text-white px-4 py-2 rounded-lg text-xs font-semibold hover:bg-[#18334d] transition"
+                            className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-xs font-semibold transition"
                         >
                             Open Programs Offered
                         </button>
@@ -134,29 +134,29 @@ const AdminSessionProgrammes = () => {
                                 <button
                                     key={pg._id}
                                     onClick={() => handleSelectProgramme(pg.name)}
-                                    className="group w-full flex items-center justify-between p-4 rounded-xl bg-white border border-[#e5dfd3] hover:border-[#c8a24b] hover:shadow-sm text-left transition-all"
+                                    className="group w-full flex items-center justify-between p-4 rounded-xl bg-[#111b2e] border border-[#1e2d48] hover:border-blue-500/60 hover:bg-[#16233b] text-left transition-all"
                                 >
                                     <div className="flex items-center gap-3.5 min-w-0">
-                                        <div className="w-10 h-10 rounded-lg bg-[#faf8f3] border border-[#e5dfd3] text-[#0f2336] flex items-center justify-center flex-shrink-0 group-hover:bg-[#0f2336] group-hover:text-[#f0cf7b] transition-colors">
+                                        <div className="w-10 h-10 rounded-lg bg-[#162238] border border-[#26354d] text-blue-400 flex items-center justify-center flex-shrink-0 group-hover:bg-blue-600 group-hover:text-white transition-colors">
                                             <ShieldCheckIcon className="w-5 h-5" />
                                         </div>
                                         <div className="min-w-0">
                                             <div className="flex items-center gap-2.5 flex-wrap">
-                                                <span className="text-base font-bold text-[#0f2336]">{pg.name}</span>
+                                                <span className="text-base font-bold text-slate-100">{pg.name}</span>
                                                 <span className={`px-2.5 py-0.5 text-[11px] font-semibold rounded-full border ${
                                                     isPaused
-                                                        ? 'bg-amber-50 text-amber-800 border-amber-200'
-                                                        : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                                        ? 'bg-rose-500/15 text-rose-300 border-rose-500/30'
+                                                        : 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
                                                 }`}>
                                                     {isPaused ? 'Paused' : 'Active'}
                                                 </span>
                                             </div>
-                                            <div className="text-xs text-[#5b6878] mt-0.5">
+                                            <div className="text-xs text-slate-400 mt-0.5">
                                                 {isUG ? 'Undergraduate Programme' : 'Postgraduate Programme'}
                                             </div>
                                         </div>
                                     </div>
-                                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f2336] bg-[#faf8f3] px-3 py-1.5 rounded-lg border border-[#dcd5c6] group-hover:bg-[#0f2336] group-hover:text-[#f0cf7b] transition">
+                                    <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-blue-300 bg-[#162238] px-3 py-1.5 rounded-lg border border-[#26354d] group-hover:bg-blue-600 group-hover:text-white group-hover:border-blue-500 transition">
                                         <span>Manage</span>
                                         <ArrowRightIcon className="w-3.5 h-3.5" />
                                     </div>

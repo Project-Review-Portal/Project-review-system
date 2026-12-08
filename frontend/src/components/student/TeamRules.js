@@ -57,18 +57,18 @@ const TeamRules = () => {
     return (
         <div className="max-w-5xl mx-auto space-y-5 pb-12">
             <div className="au-card-accent p-6 sm:p-8">
-                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9e7622] block mb-1">
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-400 block mb-1">
                     Academic Guidelines
                 </span>
-                <h1 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336] mb-4">
+                <h1 className="text-2xl sm:text-3xl font-bold text-slate-100 mb-4">
                     Team Formation Rules
                 </h1>
                 <div className="space-y-4">
-                    <p className="text-sm text-[#5b6878]">
-                        Welcome to the Team Formation portal. Review the institutional guidelines below before forming your group:
+                    <p className="text-sm text-slate-400">
+                        Welcome to the Team Formation portal. Review the guidelines below before forming your group:
                     </p>
-                    <ul className="list-disc list-inside space-y-2 text-sm text-[#0f2336]">
-                        <li>Maximum number of students per team is configured by administration (Current: <strong className="font-mono">{maxTeamSize}</strong>).</li>
+                    <ul className="list-disc list-inside space-y-2 text-sm text-slate-300">
+                        <li>Maximum number of students per team is configured by administration (Current: <strong className="font-mono text-blue-300">{maxTeamSize}</strong>).</li>
                         <li>You can only form a team once. Team members cannot be changed after locking.</li>
                         <li>Each team must designate a team leader who submits guide preferences.</li>
                         <li>Team formation requires formal guide and administrative approval.</li>
@@ -76,12 +76,12 @@ const TeamRules = () => {
                         <li>Team formation and guide selection are restricted to their scheduled dates.</li>
                         <li>Submit final reports and attend all reviews as required by the rubric.</li>
                     </ul>
-                    <div className="mt-6 p-4 rounded-xl bg-[#fdf8ea] border border-[#e7ce93] space-y-2 text-xs sm:text-sm text-[#7a5914]">
+                    <div className="mt-6 p-4 rounded-xl bg-blue-500/15 border border-blue-500/35 space-y-2 text-xs sm:text-sm text-blue-200">
                         <div>
-                            <strong>Team Formation:</strong> {teamFormationOpen ? 'Open' : 'Closed'}
+                            <strong className="text-white">Team Formation:</strong> {teamFormationOpen ? 'Open' : 'Closed'}
                         </div>
                         <div>
-                            <strong>Guide Selection:</strong> {guideSelectionStart ? (
+                            <strong className="text-white">Guide Selection:</strong> {guideSelectionStart ? (
                                 <>
                                     Starts on <span className="font-semibold font-mono">{new Date(guideSelectionStart).toLocaleString()}</span>
                                     {guideSelectionEnd && (

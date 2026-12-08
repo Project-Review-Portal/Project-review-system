@@ -58,27 +58,27 @@ export const ToastContainer = () => {
                 const isError = t.type === 'error';
                 const isInfo = t.type === 'info';
                 
-                let bgClass = 'bg-white border-slate-200 text-slate-800';
+                let bgClass = 'bg-[#111b2e] border-[#26354d] text-slate-100';
                 let icon = null;
                 
                 if (isSuccess) {
-                    bgClass = 'bg-green-50 border-green-200 text-green-800';
+                    bgClass = 'bg-[#0f2424] border-emerald-500/40 text-emerald-200';
                     icon = (
-                        <svg className="w-5 h-5 text-green-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="w-5 h-5 text-emerald-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     );
                 } else if (isError) {
-                    bgClass = 'bg-red-50 border-red-200 text-red-800';
+                    bgClass = 'bg-[#26131c] border-rose-500/40 text-rose-200';
                     icon = (
-                        <svg className="w-5 h-5 text-red-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="w-5 h-5 text-rose-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     );
                 } else if (isInfo) {
-                    bgClass = 'bg-blue-50 border-blue-200 text-blue-800';
+                    bgClass = 'bg-[#111e38] border-blue-500/40 text-blue-200';
                     icon = (
-                        <svg className="w-5 h-5 text-blue-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <svg className="w-5 h-5 text-blue-400 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
                         </svg>
                     );

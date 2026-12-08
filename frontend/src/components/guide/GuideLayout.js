@@ -15,7 +15,7 @@ const GuideLayout = () => {
     };
 
     if (!user) {
-        return <div className="p-8 text-center text-[#5b6878]">Loading user data...</div>;
+        return <div className="p-8 text-center text-slate-400">Loading user data...</div>;
     }
 
     const mainStyle = {
@@ -24,7 +24,7 @@ const GuideLayout = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#faf8f3]">
+        <div className="min-h-screen bg-[#0b1120]">
             <Navbar user={user} onLogout={handleLogout} />
             <main style={mainStyle} className="min-h-[calc(100vh-4rem)]">
                 <div className="p-4 sm:p-6 lg:p-8">

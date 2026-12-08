@@ -122,15 +122,15 @@ const GuideSelectionSettings = ({ programme }) => {
     return (
         <div className="max-w-xl">
             {saved && (saved.start || saved.end) && (
-                <div className="mb-4 p-3 rounded-lg bg-[#fdf8ea] border border-[#e7ce93] text-xs text-[#8a6116]">
-                    <span className="font-semibold">Current Window:</span>{' '}
+                <div className="mb-4 p-3 rounded-lg bg-blue-500/15 border border-blue-500/35 text-xs text-blue-200">
+                    <span className="font-semibold text-blue-300">Current Window:</span>{' '}
                     <span className="font-mono">{toDisplayString(saved.start)}</span> to <span className="font-mono">{toDisplayString(saved.end)}</span>
                 </div>
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
                 <div>
-                    <label htmlFor="startDate" className="block text-xs font-bold uppercase tracking-wider text-[#5b6878] mb-1.5">
+                    <label htmlFor="startDate" className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
                         Start Date and Time
                     </label>
                     <input
@@ -138,13 +138,13 @@ const GuideSelectionSettings = ({ programme }) => {
                         id="startDate"
                         value={startDate}
                         onChange={(e) => setStartDate(e.target.value)}
-                        className="neo-input block w-full rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#0f2336]"
+                        className="neo-input block w-full rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-100"
                         required
                     />
                 </div>
 
                 <div>
-                    <label htmlFor="endDate" className="block text-xs font-bold uppercase tracking-wider text-[#5b6878] mb-1.5">
+                    <label htmlFor="endDate" className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
                         End Date and Time
                     </label>
                     <input
@@ -152,7 +152,7 @@ const GuideSelectionSettings = ({ programme }) => {
                         id="endDate"
                         value={endDate}
                         onChange={(e) => setEndDate(e.target.value)}
-                        className="neo-input block w-full rounded-lg px-3.5 py-2.5 text-sm font-medium text-[#0f2336]"
+                        className="neo-input block w-full rounded-lg px-3.5 py-2.5 text-sm font-medium text-slate-100"
                         required
                     />
                 </div>
@@ -160,7 +160,7 @@ const GuideSelectionSettings = ({ programme }) => {
                 <button
                     type="submit"
                     disabled={loading}
-                    className="inline-flex justify-center py-2.5 px-6 rounded-lg text-xs font-bold uppercase tracking-wider text-white bg-[#0f2336] hover:bg-[#18334d] active:scale-[0.98] transition shadow-sm disabled:opacity-50"
+                    className="inline-flex justify-center py-2.5 px-6 rounded-lg text-xs font-bold uppercase tracking-wider text-white bg-blue-600 hover:bg-blue-500 active:scale-[0.98] transition shadow-sm disabled:opacity-50"
                 >
                     {loading ? 'Saving...' : 'Update Guide Selection Dates'}
                 </button>

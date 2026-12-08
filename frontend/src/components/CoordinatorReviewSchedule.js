@@ -677,20 +677,20 @@ const CoordinatorReviewSchedule = () => {
 
       {/* Slots Timetable Section */}
       <div className="bg-gray-50 mt-8 p-6 rounded-lg shadow-inner w-full">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b pb-4 gap-4 mb-4">
-          <div>
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center border-b border-[#1e2d48] pb-4 gap-4 mb-4 min-w-0">
+          <div className="min-w-0">
             <h3 className="text-xl font-semibold text-gray-800">Allotted Slots Timetable</h3>
             <p className="text-xs text-gray-500 mt-1">Review the free and assigned slots for your coordinated panels.</p>
           </div>
           
           {/* Slot Type Selector */}
-          <div className="flex bg-white p-1 rounded-md border shadow-sm">
+          <div className="flex flex-wrap bg-white p-1 rounded-md border shadow-sm gap-1 max-w-full">
             {slotTypes.map(type => (
               <button
                 key={type}
                 type="button"
                 onClick={() => { setSelectedSlotType(type); setError(''); setMessage(''); }}
-                className={`px-3 py-1.5 rounded text-xs font-bold uppercase transition tracking-wider ${selectedSlotType === type ? 'bg-indigo-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100'}`}
+                className={`px-3 py-1.5 rounded text-xs font-bold uppercase transition tracking-wider whitespace-nowrap ${selectedSlotType === type ? 'bg-blue-600 text-white shadow' : 'text-gray-600 hover:bg-gray-100'}`}
               >
                 {type === 'viva' ? 'Viva' : type === 'review0' ? 'Review 0' : `Review ${type.replace('review', '')}`}
               </button>
@@ -710,15 +710,6 @@ const CoordinatorReviewSchedule = () => {
               const slotsForDate = [...group.slots].sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
               const hasFN = slotsForDate.some(s => new Date(s.startTime).getHours() < 12);
               const hasAN = slotsForDate.some(s => new Date(s.startTime).getHours() >= 12);
-
-              const chunkArray = (arr, size) => {
-                const chunks = [];
-                for (let i = 0; i < arr.length; i += size) {
-                  chunks.push(arr.slice(i, i + size));
-                }
-                return chunks;
-              };
-              const chunks = chunkArray(slotsForDate, 5);
 
               const dateObj = group.dateVal;
               const formattedDateLabel = dateObj.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
@@ -742,134 +733,116 @@ const CoordinatorReviewSchedule = () => {
                     </div>
                   </div>
 
-                  {/* Right Column: Chunks of Slots */}
-                  <div className="flex-1 space-y-4">
-                    {chunks.map((chunk, chunkIdx) => (
-                      <div key={chunkIdx} className="space-y-1">
-                        {/* Header Row (Periods) */}
-                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-                          {chunk.map((slot, sIdx) => (
-                            <div key={sIdx} className="bg-indigo-600 text-white font-bold text-[10px] text-center py-1.5 px-2 rounded-t uppercase tracking-wider animate-pulse-subtle">
+                  {/* Right Column: Clean Responsive Slot Cards (Header paired with body) */}
+                  <div className="flex-1 min-w-0">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                      {slotsForDate.map((slot, sIdx) => {
+                        const hasTeam = !!slot.team;
+                        const teamName = slot.team?.teamName || 'Free Slot';
+                        const supervisorName = slot.team?.guidePreference?.name || '—';
+
+                        return (
+                          <div key={sIdx} className="min-w-0 w-full flex flex-col rounded-xl overflow-hidden border border-[#26354d] bg-[#162238] shadow-sm">
+                            <div className="bg-[#1e3a8a] text-blue-100 font-bold text-[10px] text-center py-1.5 px-2 uppercase tracking-wider border-b border-blue-500/30">
                               {formatPeriodLabel(slot.startTime, slot.endTime)}
                             </div>
-                          ))}
-                          {/* Fill remaining empty columns */}
-                          {chunk.length < 5 && Array.from({ length: 5 - chunk.length }).map((_, i) => (
-                            <div key={`empty-hdr-${i}`} className="hidden sm:block"></div>
-                          ))}
-                        </div>
 
-                        {/* Slots Row (Cards) */}
-                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-                          {chunk.map((slot, sIdx) => {
-                            const hasTeam = !!slot.team;
-                            const teamName = slot.team?.teamName || 'Free Slot';
-                            const supervisorName = slot.team?.guidePreference?.name || '—';
-
-                            if (!hasTeam) {
-                              return (
-                                <div key={sIdx} className="border p-3 bg-green-50/30 border-green-200 rounded-b text-center flex flex-col justify-between items-center transition-colors hover:bg-green-50/50 min-h-[105px]">
-                                  <div className="text-[9px] uppercase font-extrabold text-green-700 tracking-wider">Free Slot</div>
-                                  <div className="text-[10px] text-gray-400 my-1">Supervisor: —</div>
-                                  <div className="flex gap-1 w-full mt-2">
-                                    {activeAssigningSlotId === slot._id ? (
-                                      <div className="flex flex-col gap-1 w-full bg-white p-1 border rounded shadow-inner">
-                                        <select
-                                          value={selectedTeamToAssignId}
-                                          onChange={(e) => setSelectedTeamToAssignId(e.target.value)}
-                                          className="text-[9px] p-0.5 border rounded w-full bg-gray-50 focus:outline-none"
+                            {!hasTeam ? (
+                              <div className="flex-1 p-3 bg-emerald-500/10 text-center flex flex-col justify-between items-center min-h-[110px]">
+                                <div className="text-[10px] uppercase font-extrabold text-emerald-300 tracking-wider">Free Slot</div>
+                                <div className="text-[10px] text-slate-400 my-1">Supervisor: —</div>
+                                <div className="flex gap-1.5 w-full mt-2">
+                                  {activeAssigningSlotId === slot._id ? (
+                                    <div className="flex flex-col gap-1.5 w-full bg-[#0d1526] p-1.5 border border-[#26354d] rounded">
+                                      <select
+                                        value={selectedTeamToAssignId}
+                                        onChange={(e) => setSelectedTeamToAssignId(e.target.value)}
+                                        className="text-[10px] p-1 border border-[#2c4166] rounded w-full bg-[#111b2e] text-slate-100 focus:outline-none"
+                                      >
+                                        <option value="">-- Select Team --</option>
+                                        {getNonAssignedTeams(slot.slotType).map(t => (
+                                          <option key={t._id} value={t._id}>{t.teamName}</option>
+                                        ))}
+                                      </select>
+                                      <div className="flex gap-1 justify-end">
+                                        <button
+                                          type="button"
+                                          onClick={() => handleAssignTeam(slot._id)}
+                                          className="px-2 py-0.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded text-[9px] font-bold uppercase"
                                         >
-                                          <option value="">-- Select Team --</option>
-                                          {getNonAssignedTeams(slot.slotType).map(t => (
-                                            <option key={t._id} value={t._id}>{t.teamName}</option>
-                                          ))}
-                                        </select>
-                                        <div className="flex gap-1 justify-end">
-                                          <button
-                                            type="button"
-                                            onClick={() => handleAssignTeam(slot._id)}
-                                            className="px-1.5 py-0.5 bg-green-600 hover:bg-green-700 text-white rounded text-[8px] font-bold uppercase"
-                                          >
-                                            OK
-                                          </button>
-                                          <button
-                                            type="button"
-                                            onClick={() => {
-                                              setActiveAssigningSlotId(null);
-                                              setSelectedTeamToAssignId('');
-                                            }}
-                                            className="px-1.5 py-0.5 bg-gray-300 hover:bg-gray-400 text-gray-700 rounded text-[8px] font-bold uppercase"
-                                          >
-                                            X
-                                          </button>
-                                        </div>
-                                      </div>
-                                    ) : (
-                                      <>
+                                          OK
+                                        </button>
                                         <button
                                           type="button"
                                           onClick={() => {
-                                            setActiveAssigningSlotId(slot._id);
-                                            const unassigned = getNonAssignedTeams(slot.slotType);
-                                            if (unassigned.length > 0) {
-                                              setSelectedTeamToAssignId(unassigned[0]._id);
-                                            }
+                                            setActiveAssigningSlotId(null);
+                                            setSelectedTeamToAssignId('');
                                           }}
-                                          className="flex-1 px-1.5 py-1 bg-green-50 hover:bg-green-100 text-green-700 border border-green-200 hover:border-green-300 rounded text-[9px] font-extrabold uppercase transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                          disabled={isReadOnly}
+                                          className="px-2 py-0.5 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded text-[9px] font-bold uppercase"
                                         >
-                                          Assign
+                                          X
                                         </button>
-                                        <button
-                                          type="button"
-                                          onClick={() => handleDeleteSchedule(slot._id, false)}
-                                          className="px-1.5 py-1 bg-white hover:bg-red-50 text-red-600 border border-red-200 hover:border-red-300 rounded text-[9px] font-bold uppercase transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                          disabled={isReadOnly}
-                                        >
-                                          Delete
-                                        </button>
-                                      </>
-                                    )}
-                                  </div>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          setActiveAssigningSlotId(slot._id);
+                                          const unassigned = getNonAssignedTeams(slot.slotType);
+                                          if (unassigned.length > 0) {
+                                            setSelectedTeamToAssignId(unassigned[0]._id);
+                                          }
+                                        }}
+                                        className="flex-1 px-2 py-1 bg-emerald-500/15 hover:bg-emerald-500/25 text-emerald-300 border border-emerald-500/30 rounded text-[10px] font-extrabold uppercase transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                        disabled={isReadOnly}
+                                      >
+                                        Assign
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleDeleteSchedule(slot._id, false)}
+                                        className="px-2 py-1 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 rounded text-[10px] font-bold uppercase transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                        disabled={isReadOnly}
+                                      >
+                                        Delete
+                                      </button>
+                                    </>
+                                  )}
                                 </div>
-                              );
-                            } else {
-                              return (
-                                <div key={sIdx} className="border p-3 bg-indigo-50 border-indigo-200 rounded-b text-center flex flex-col justify-between items-center transition-colors hover:bg-indigo-100/30 min-h-[105px]">
-                                  <div>
-                                    <div className="text-[9px] uppercase font-extrabold text-indigo-700 tracking-wider">Assigned Team</div>
-                                    <div className="font-bold text-gray-800 text-xs mt-0.5 truncate max-w-full" title={teamName}>{teamName}</div>
-                                    <div className="text-[9px] text-indigo-600 font-semibold truncate max-w-full" title={`Supervisor: ${supervisorName}`}>Supervisor: {supervisorName}</div>
-                                  </div>
-                                  <div className="flex gap-1 w-full mt-2">
-                                    <button
-                                      type="button"
-                                      onClick={() => handleUnassignTeam(slot._id)}
-                                      className="flex-1 px-1.5 py-1 bg-indigo-100 hover:bg-indigo-200 text-indigo-700 border border-indigo-200 hover:border-indigo-300 rounded text-[9px] font-extrabold uppercase transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                      disabled={isReadOnly}
-                                    >
-                                      Unassign
-                                    </button>
-                                    <button
-                                      type="button"
-                                      onClick={() => handleDeleteSchedule(slot._id, true, teamName)}
-                                      className="px-1.5 py-1 bg-white hover:bg-red-50 text-red-600 border border-red-200 hover:border-red-300 rounded text-[9px] font-bold uppercase transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed"
-                                      disabled={isReadOnly}
-                                    >
-                                      Delete
-                                    </button>
-                                  </div>
+                              </div>
+                            ) : (
+                              <div className="flex-1 p-3 bg-blue-500/15 text-center flex flex-col justify-between items-center min-h-[110px] min-w-0">
+                                <div className="w-full min-w-0">
+                                  <div className="text-[10px] uppercase font-extrabold text-blue-400 tracking-wider">Assigned Team</div>
+                                  <div className="font-bold text-slate-100 text-xs mt-1 break-words" title={teamName}>{teamName}</div>
+                                  <div className="text-[10px] text-blue-300 font-semibold mt-0.5 break-words" title={`Supervisor: ${supervisorName}`}>Supervisor: {supervisorName}</div>
                                 </div>
-                              );
-                            }
-                          })}
-                          {/* Fill remaining empty columns */}
-                          {chunk.length < 5 && Array.from({ length: 5 - chunk.length }).map((_, i) => (
-                            <div key={`empty-card-${i}`} className="hidden sm:block"></div>
-                          ))}
-                        </div>
-                      </div>
-                    ))}
+                                <div className="flex gap-1.5 w-full mt-2">
+                                  <button
+                                    type="button"
+                                    onClick={() => handleUnassignTeam(slot._id)}
+                                    className="flex-1 px-2 py-1 bg-blue-600/25 hover:bg-blue-600/40 text-blue-200 border border-blue-500/35 rounded text-[10px] font-extrabold uppercase transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                    disabled={isReadOnly}
+                                  >
+                                    Unassign
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleDeleteSchedule(slot._id, true, teamName)}
+                                    className="px-2 py-1 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 rounded text-[10px] font-bold uppercase transition disabled:opacity-50 disabled:cursor-not-allowed"
+                                    disabled={isReadOnly}
+                                  >
+                                    Delete
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               );

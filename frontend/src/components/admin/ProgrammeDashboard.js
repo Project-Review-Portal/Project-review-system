@@ -60,14 +60,14 @@ const ProgrammeDashboard = () => {
             default:
                 return (
                     <div className="au-card-accent p-6 sm:p-8 mt-2">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9e7622] block mb-1">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-400 block mb-1">
                             Active Programme Workspace
                         </span>
-                        <h2 className="font-institutional text-2xl font-bold mb-2 text-[#0f2336]">
+                        <h2 className="text-2xl font-bold mb-2 text-slate-100">
                             {(decodedProgramme === 'UG' || decodedProgramme === 'B.E COMPUTER SCIENCE AND ENGINEERING' || decodedProgramme === 'B.E. CSE') ? 'B.E. CSE Programme' : decodedProgramme}
                         </h2>
-                        <p className="text-sm text-[#5b6878]">
-                            Welcome to the <strong className="text-[#0f2336]">{decodedProgramme}</strong> programme dashboard.
+                        <p className="text-sm text-slate-400">
+                            Welcome to the <strong className="text-slate-100">{decodedProgramme}</strong> programme dashboard.
                             Use the navigation menu on the left to manage students, settings, review panels, attendance, and schedules.
                         </p>
                     </div>

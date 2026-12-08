@@ -186,22 +186,22 @@ const AdminHome = () => {
 
     return (
         <div className="max-w-5xl mx-auto space-y-6 pb-12">
-            {/* Institutional Header */}
+            {/* Dark Navy & Blue Header */}
             <div className="au-card-accent p-6 sm:p-8 flex flex-col sm:flex-row justify-between sm:items-center gap-4">
                 <div>
-                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9e7622] block mb-1">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-400 block mb-1">
                         System Administration
                     </span>
-                    <h1 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336]">
+                    <h1 className="text-2xl sm:text-3xl font-bold text-slate-100">
                         Admin Control Panel
                     </h1>
-                    <p className="text-sm text-[#5b6878] mt-1">
+                    <p className="text-sm text-slate-400 mt-1">
                         Select an academic session context to manage programmes, faculty limits, panels, and reviews.
                     </p>
                 </div>
                 <button
                     onClick={openAddModal}
-                    className="bg-[#0f2336] hover:bg-[#18334d] text-[#f0cf7b] px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition shadow-sm flex items-center gap-2 self-start sm:self-auto active:scale-[0.98]"
+                    className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2.5 rounded-lg text-xs font-bold uppercase tracking-wider transition shadow-sm flex items-center gap-2 self-start sm:self-auto active:scale-[0.98]"
                 >
                     <span>+ Add Session</span>
                 </button>
@@ -209,23 +209,23 @@ const AdminHome = () => {
 
             {/* Sessions List */}
             <div className="au-card p-6 space-y-4">
-                <div className="border-b border-[#e5dfd3] pb-3">
-                    <h2 className="text-sm font-bold uppercase tracking-wider text-[#0f2336]">Academic Sessions</h2>
-                    <p className="text-xs text-[#5b6878] mt-0.5">Select a semester term below to configure its programmes and global limits.</p>
+                <div className="border-b border-[#1e2d48] pb-3">
+                    <h2 className="text-sm font-bold uppercase tracking-wider text-slate-200">Academic Sessions</h2>
+                    <p className="text-xs text-slate-400 mt-0.5">Select a semester term below to configure its programmes and global limits.</p>
                 </div>
 
                 {loading ? (
-                    <div className="text-[#5b6878] text-sm animate-pulse p-4">Loading academic sessions...</div>
+                    <div className="text-slate-400 text-sm animate-pulse p-4">Loading academic sessions...</div>
                 ) : sessions.length === 0 ? (
-                    <div className="p-10 text-center bg-[#faf8f3] border border-dashed border-[#d7d0c3] rounded-xl text-[#5b6878]">
-                        <div className="w-12 h-12 rounded-full bg-[#0f2336] text-[#f0cf7b] flex items-center justify-center mx-auto mb-3">
+                    <div className="p-10 text-center bg-[#0d1526] border border-dashed border-[#26354d] rounded-xl text-slate-400">
+                        <div className="w-12 h-12 rounded-full bg-blue-600/20 border border-blue-500/40 text-blue-400 flex items-center justify-center mx-auto mb-3">
                             <CalendarIcon className="w-5 h-5" />
                         </div>
-                        <div className="font-bold text-[#0f2336] mb-1">No sessions added yet</div>
-                        <p className="text-xs text-[#5b6878] mb-4">Add your first academic semester session to get started.</p>
+                        <div className="font-bold text-slate-100 mb-1">No sessions added yet</div>
+                        <p className="text-xs text-slate-400 mb-4">Add your first academic semester session to get started.</p>
                         <button
                             onClick={openAddModal}
-                            className="bg-[#0f2336] hover:bg-[#18334d] text-white px-4 py-2 rounded-lg text-xs font-semibold transition"
+                            className="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg text-xs font-semibold transition"
                         >
                             Create First Session
                         </button>
@@ -239,40 +239,40 @@ const AdminHome = () => {
                                     onClick={() => handleSelectSession(s)}
                                     className={`w-full rounded-xl p-4 transition-all cursor-pointer flex flex-col md:flex-row md:items-center justify-between gap-4 border ${
                                         s.isCurrent
-                                            ? 'bg-[#fdf8ea] border-[#e7ce93] border-l-4 border-l-[#c8a24b] hover:shadow-md'
+                                            ? 'bg-[#162238] border-blue-500/45 border-l-4 border-l-blue-500 hover:border-blue-400'
                                             : s.isAdvanced
-                                            ? 'bg-[#faf8f3] border-[#dcd5c6] border-l-4 border-l-[#0f2336] hover:shadow-md'
-                                            : 'bg-white border-[#e5dfd3] hover:border-[#c8a24b] hover:shadow-sm'
+                                            ? 'bg-[#131e33] border-[#26354d] border-l-4 border-l-sky-400 hover:border-sky-400/70'
+                                            : 'bg-[#111b2e] border-[#1e2d48] hover:border-blue-500/50'
                                     }`}
                                 >
                                     <div className="flex items-start gap-3.5 flex-1">
                                         <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
                                             s.isCurrent
-                                                ? 'bg-[#0f2336] text-[#f0cf7b]'
-                                                : 'bg-[#f5f1e7] text-[#0f2336] border border-[#e5dfd3]'
+                                                ? 'bg-blue-600/25 border border-blue-500/40 text-blue-400'
+                                                : 'bg-[#162238] text-blue-300 border border-[#26354d]'
                                         }`}>
                                             <CalendarIcon className="w-5 h-5" />
                                         </div>
                                         <div>
                                             <div className="flex items-center gap-2 flex-wrap">
-                                                <span className="text-base font-bold text-[#0f2336]">{s.name}</span>
+                                                <span className="text-base font-bold text-slate-100">{s.name}</span>
                                                 {s.isCurrent && (
-                                                    <span className="px-2.5 py-0.5 text-[11px] font-bold bg-[#fcf3dc] text-[#8a6116] rounded-full border border-[#e7ce93]">
+                                                    <span className="px-2.5 py-0.5 text-[11px] font-bold bg-blue-500/20 text-blue-300 rounded-full border border-blue-500/35">
                                                         Current
                                                     </span>
                                                 )}
                                                 {s.isAdvanced && (
-                                                    <span className="px-2.5 py-0.5 text-[11px] font-bold bg-[#0f2336] text-[#f0cf7b] rounded-full">
+                                                    <span className="px-2.5 py-0.5 text-[11px] font-bold bg-sky-500/20 text-sky-300 rounded-full border border-sky-500/35">
                                                         Advanced
                                                     </span>
                                                 )}
                                                 {s.isReadOnly && (
-                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold bg-[#f3f1eb] text-[#5b6878] rounded-full border border-[#dcd5c6]">
+                                                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-semibold bg-slate-700/40 text-slate-300 rounded-full border border-slate-600/50">
                                                         <LockIcon className="w-3 h-3" />
                                                         Read-Only
                                                     </span>
                                                 )}
-                                                <span className="px-2.5 py-0.5 text-[11px] font-medium bg-[#faf8f3] text-[#5b6878] rounded-full border border-[#e5dfd3]">
+                                                <span className="px-2.5 py-0.5 text-[11px] font-medium bg-[#0d1526] text-slate-300 rounded-full border border-[#26354d]">
                                                     {s.semesterType === 'odd' ? 'Odd Semester' : 'Even Semester'}
                                                 </span>
                                             </div>
@@ -284,7 +284,7 @@ const AdminHome = () => {
                                         <button
                                             type="button"
                                             onClick={(e) => openEditModal(s, e)}
-                                            className="px-3 py-1.5 bg-white text-[#0f2336] border border-[#dcd5c6] rounded-lg text-xs font-semibold hover:bg-[#faf8f3] transition"
+                                            className="px-3 py-1.5 bg-[#162238] text-slate-200 border border-[#2c4166] rounded-lg text-xs font-semibold hover:bg-[#1e2d4a] transition"
                                         >
                                             Edit
                                         </button>
@@ -292,7 +292,7 @@ const AdminHome = () => {
                                         <button
                                             type="button"
                                             onClick={(e) => handleDeleteSession(s, e)}
-                                            className="px-3 py-1.5 bg-rose-50 text-rose-700 border border-rose-200 rounded-lg text-xs font-semibold hover:bg-rose-100 transition"
+                                            className="px-3 py-1.5 bg-rose-500/15 text-rose-300 border border-rose-500/30 rounded-lg text-xs font-semibold hover:bg-rose-500/25 transition"
                                         >
                                             Delete
                                         </button>
@@ -300,7 +300,7 @@ const AdminHome = () => {
                                         <button
                                             type="button"
                                             onClick={() => handleSelectSession(s)}
-                                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-[#0f2336] text-white rounded-lg text-xs font-semibold hover:bg-[#18334d] transition"
+                                            className="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-600 text-white rounded-lg text-xs font-semibold hover:bg-blue-500 transition"
                                         >
                                             <span>Open</span>
                                             <ArrowRightIcon className="w-3.5 h-3.5" />

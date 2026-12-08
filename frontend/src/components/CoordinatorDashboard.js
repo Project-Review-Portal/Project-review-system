@@ -234,7 +234,7 @@ const CoordinatorDashboard = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#faf8f3]">
+        <div className="min-h-screen bg-[#0b1120]">
             <Navbar user={{ ...user, role: currentRole }} onLogout={handleLogout} />
             <main style={mainStyle} className="min-h-[calc(100vh-4rem)]">
                 <div className="p-4 sm:p-6 lg:p-8">

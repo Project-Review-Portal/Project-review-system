@@ -122,56 +122,48 @@ const PanelScheduleSection = ({ panel, schedules }) => {
         return Array.from(dateGroupsMap.values()).sort((a, b) => a.dateVal - b.dateVal);
     }, [filteredSlots]);
 
-    const chunkArray = (arr, size) => {
-        const chunks = [];
-        for (let i = 0; i < arr.length; i += size) {
-            chunks.push(arr.slice(i, i + size));
-        }
-        return chunks;
-    };
-
     return (
-        <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-6 space-y-5">
+        <div className="au-card p-5 sm:p-6 space-y-5">
             {/* Panel Details Header */}
-            <div className="bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5 text-xs text-gray-800 flex flex-wrap items-center gap-x-6 gap-y-1.5 font-medium">
+            <div className="bg-[#162238] border border-[#243554] rounded-xl px-4 py-3 text-xs text-slate-200 flex flex-wrap items-center gap-x-6 gap-y-1.5 font-medium">
                 <div>
-                    <span className="font-bold text-gray-900">Panel: </span>
-                    <span className="text-indigo-900 font-bold">{panel.name}</span>
+                    <span className="font-bold text-slate-400">Panel: </span>
+                    <span className="text-blue-300 font-bold">{panel.name}</span>
                 </div>
                 {panel.coordinator && (
                     <div>
-                        <span className="font-bold text-gray-900">Coordinator: </span>
-                        <span className="text-gray-700">{panel.coordinator}</span>
+                        <span className="font-bold text-slate-400">Coordinator: </span>
+                        <span className="text-slate-100">{panel.coordinator}</span>
                     </div>
                 )}
                 {panel.members && (
                     <div>
-                        <span className="font-bold text-gray-900">Panel Members: </span>
-                        <span className="text-gray-700">{panel.members}</span>
+                        <span className="font-bold text-slate-400">Panel Members: </span>
+                        <span className="text-slate-100">{panel.members}</span>
                     </div>
                 )}
             </div>
 
             {/* Allotted Slots Timetable Section */}
-            <div className="bg-gray-50 p-6 rounded-lg shadow-inner w-full border border-gray-100">
-                {/* Timetable Header with Review Selector Buttons */}
-                <div className="flex flex-col md:flex-row justify-between items-start md:items-center border-b border-gray-200 pb-4 gap-4 mb-4">
-                    <div>
-                        <h3 className="text-xl font-semibold text-gray-800">Allotted Slots Timetable</h3>
-                        <p className="text-xs text-gray-500 mt-1">Review the free and assigned slots for your panels.</p>
+            <div className="bg-[#0d1526] p-4 sm:p-6 rounded-xl w-full border border-[#1e2d48]">
+                {/* Timetable Header with Wrapped Review Selector Buttons */}
+                <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center border-b border-[#1e2d48] pb-4 gap-4 mb-5 min-w-0">
+                    <div className="min-w-0">
+                        <h3 className="text-xl font-bold text-slate-100">Allotted Slots Timetable</h3>
+                        <p className="text-xs text-slate-400 mt-1">Review the free and assigned slots for your panels.</p>
                     </div>
 
-                    {/* Slot Type Selector */}
-                    <div className="flex bg-white p-1 rounded-md border shadow-sm flex-wrap gap-0.5">
+                    {/* Slot Type Selector — wraps cleanly without horizontal clipping */}
+                    <div className="flex flex-wrap bg-[#111b2e] p-1 rounded-lg border border-[#243554] gap-1 max-w-full">
                         {slotButtons.map(btn => (
                             <button
                                 key={btn.key}
                                 type="button"
                                 onClick={() => setSelectedSlot(btn.key)}
-                                className={`px-3 py-1.5 rounded text-xs font-bold uppercase transition tracking-wider ${
+                                className={`px-3 py-1.5 rounded-md text-xs font-bold uppercase transition tracking-wider whitespace-nowrap ${
                                     selectedSlot === btn.key
-                                        ? 'bg-indigo-600 text-white shadow'
-                                        : 'text-gray-600 hover:bg-gray-100'
+                                        ? 'bg-blue-600 text-white shadow'
+                                        : 'text-slate-300 hover:bg-[#1e2d4a] hover:text-white'
                                 }`}
                             >
                                 {btn.label}
@@ -182,7 +174,7 @@ const PanelScheduleSection = ({ panel, schedules }) => {
 
                 {/* Timetable Body */}
                 {filteredSlots.length === 0 ? (
-                    <div className="text-center py-8 bg-white border border-gray-200 rounded-lg text-gray-500 font-semibold shadow-sm">
+                    <div className="text-center py-8 bg-[#111b2e] border border-[#1e2d48] rounded-xl text-slate-400 font-semibold">
                         No slots have been set for this review type yet.
                     </div>
                 ) : (
@@ -191,125 +183,118 @@ const PanelScheduleSection = ({ panel, schedules }) => {
                             const slotsForDate = [...group.slots].sort((a, b) => new Date(a.startTime) - new Date(b.startTime));
                             const hasFN = slotsForDate.some(s => s.startTime && new Date(s.startTime).getHours() < 12);
                             const hasAN = slotsForDate.some(s => s.startTime && new Date(s.startTime).getHours() >= 12);
-                            const chunks = chunkArray(slotsForDate, 5);
 
                             const dateObj = group.dateVal;
                             const formattedDateLabel = dateObj.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
                             const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'long' });
 
                             return (
-                                <div key={group.dateKey} className="flex flex-col md:flex-row gap-4 bg-white p-5 border border-gray-200 rounded-lg shadow-sm">
+                                <div key={group.dateKey} className="flex flex-col md:flex-row gap-4 bg-[#111b2e] p-4 sm:p-5 border border-[#1e2d48] rounded-xl">
                                     {/* Left Column: Date Box */}
-                                    <div className="md:w-48 flex-shrink-0 bg-gray-50 p-4 border border-gray-200 rounded-md flex flex-col justify-center items-center text-center">
-                                        <div className="font-bold text-gray-800 text-sm">{formattedDateLabel}</div>
-                                        <div className="text-xs text-gray-500 font-semibold mt-1">{dayName}</div>
+                                    <div className="md:w-44 flex-shrink-0 bg-[#162238] p-4 border border-[#243554] rounded-lg flex flex-col justify-center items-center text-center">
+                                        <div className="font-bold text-slate-100 text-sm">{formattedDateLabel}</div>
+                                        <div className="text-xs text-slate-400 font-semibold mt-1">{dayName}</div>
 
                                         {/* Session Badges */}
                                         <div className="mt-3 flex gap-1.5 justify-center">
                                             {hasFN && (
-                                                <span className="text-[10px] uppercase font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700" title="Forenoon">
+                                                <span className="text-[10px] uppercase font-extrabold px-2.5 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/35" title="Forenoon">
                                                     FN
                                                 </span>
                                             )}
                                             {hasAN && (
-                                                <span className="text-[10px] uppercase font-extrabold px-2.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700" title="Afternoon">
+                                                <span className="text-[10px] uppercase font-extrabold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/35" title="Afternoon">
                                                     AN
                                                 </span>
                                             )}
                                         </div>
                                     </div>
 
-                                    {/* Right Column: Chunks of Slots */}
-                                    <div className="flex-1 space-y-4 overflow-x-auto">
-                                        {chunks.map((chunk, chunkIdx) => (
-                                            <div key={chunkIdx} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5 gap-3.5">
-                                                {chunk.map((slot, sIdx) => {
-                                                    const hasTeam = !!slot.team && (slot.team.teamName || typeof slot.team === 'string');
-                                                    const teamName = slot.team?.teamName || (typeof slot.team === 'string' ? slot.team : 'Free Slot');
-                                                    const guideName = slot.team?.guidePreference?.name || '—';
+                                    {/* Right Column: Clean Responsive Grid (zero overlap / collision) */}
+                                    <div className="flex-1 min-w-0">
+                                        <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+                                            {slotsForDate.map((slot, sIdx) => {
+                                                const hasTeam = !!slot.team && (slot.team.teamName || typeof slot.team === 'string');
+                                                const teamName = slot.team?.teamName || (typeof slot.team === 'string' ? slot.team : 'Free Slot');
+                                                const guideName = slot.team?.guidePreference?.name || '—';
 
-                                                    // Extract team members and roll numbers (username)
-                                                    const teamLeader = slot.team?.teamLeader;
-                                                    const rawMembers = Array.isArray(slot.team?.members) ? slot.team.members : [];
-                                                    const membersWithRoll = [];
-                                                    if (teamLeader?.name) {
+                                                // Extract team members and roll numbers (username)
+                                                const teamLeader = slot.team?.teamLeader;
+                                                const rawMembers = Array.isArray(slot.team?.members) ? slot.team.members : [];
+                                                const membersWithRoll = [];
+                                                if (teamLeader?.name) {
+                                                    membersWithRoll.push({
+                                                        name: teamLeader.name,
+                                                        rollNo: teamLeader.username || ''
+                                                    });
+                                                }
+                                                rawMembers.forEach(m => {
+                                                    if (!m?.name) return;
+                                                    const isDuplicate = membersWithRoll.some(
+                                                        existing => existing.name === m.name || (m.username && existing.rollNo === m.username)
+                                                    );
+                                                    if (!isDuplicate) {
                                                         membersWithRoll.push({
-                                                            name: teamLeader.name,
-                                                            rollNo: teamLeader.username || ''
+                                                            name: m.name,
+                                                            rollNo: m.username || ''
                                                         });
                                                     }
-                                                    rawMembers.forEach(m => {
-                                                        if (!m?.name) return;
-                                                        const isDuplicate = membersWithRoll.some(
-                                                            existing => existing.name === m.name || (m.username && existing.rollNo === m.username)
-                                                        );
-                                                        if (!isDuplicate) {
-                                                            membersWithRoll.push({
-                                                                name: m.name,
-                                                                rollNo: m.username || ''
-                                                            });
-                                                        }
-                                                    });
+                                                });
 
-                                                    return (
-                                                        <div key={sIdx} className="flex flex-col rounded-md shadow-xs overflow-hidden border border-gray-200 min-w-[210px]">
-                                                            {/* Period Header */}
-                                                            <div className="bg-indigo-600 text-white font-bold text-[10px] text-center py-1.5 px-2 uppercase tracking-wider whitespace-nowrap">
-                                                                {formatPeriodLabel(slot.startTime, slot.endTime)}
-                                                            </div>
-
-                                                            {/* Card Body */}
-                                                            {!hasTeam ? (
-                                                                <div className="flex-1 p-3 bg-green-50/30 text-center flex flex-col justify-center items-center transition-colors hover:bg-green-50/50 min-h-[115px]">
-                                                                    <div>
-                                                                        <div className="text-[9px] uppercase font-extrabold text-green-700 tracking-wider">
-                                                                            FREE SLOT
-                                                                        </div>
-                                                                        <div className="text-[10px] text-gray-400 mt-2 whitespace-nowrap">
-                                                                            Guide: —
-                                                                        </div>
-                                                                    </div>
-                                                                </div>
-                                                            ) : (
-                                                                <div className="flex-1 p-3 bg-indigo-50 text-center flex flex-col justify-between items-center transition-colors hover:bg-indigo-100/30 min-h-[115px]">
-                                                                    <div className="w-full">
-                                                                        <div className="text-[9px] uppercase font-extrabold text-indigo-700 tracking-wider">
-                                                                            ASSIGNED TEAM
-                                                                        </div>
-                                                                        {/* Team name in one line */}
-                                                                        <div className="font-bold text-gray-800 text-xs mt-1 whitespace-nowrap" title={teamName}>
-                                                                            {teamName}
-                                                                        </div>
-
-                                                                        {/* One member's name and roll no per line */}
-                                                                        {membersWithRoll.length > 0 && (
-                                                                            <div className="my-2 space-y-1 w-full text-center">
-                                                                                {membersWithRoll.map((m, mIdx) => (
-                                                                                    <div
-                                                                                        key={mIdx}
-                                                                                        className="text-[11px] text-gray-700 whitespace-nowrap flex items-center justify-center gap-1"
-                                                                                        title={`${m.name} ${m.rollNo ? `(${m.rollNo})` : ''}`}
-                                                                                    >
-                                                                                        <span className="font-semibold text-gray-900">{m.name}</span>
-                                                                                        {m.rollNo && (
-                                                                                            <span className="text-gray-500 text-[10px]">({m.rollNo})</span>
-                                                                                        )}
-                                                                                    </div>
-                                                                                ))}
-                                                                            </div>
-                                                                        )}
-                                                                    </div>
-
-                                                                    <div className="text-[10px] text-indigo-700 font-semibold mt-1.5 w-full whitespace-nowrap" title={`Guide: ${guideName}`}>
-                                                                        Guide: {guideName}
-                                                                    </div>
-                                                                </div>
-                                                            )}
+                                                return (
+                                                    <div key={sIdx} className="min-w-0 w-full flex flex-col rounded-xl overflow-hidden border border-[#26354d] bg-[#162238] shadow-sm">
+                                                        {/* Period Header */}
+                                                        <div className="bg-[#1e3a8a] text-blue-100 font-bold text-[11px] text-center py-2 px-3 uppercase tracking-wider border-b border-blue-500/30">
+                                                            {formatPeriodLabel(slot.startTime, slot.endTime)}
                                                         </div>
-                                                    );
-                                                })}
-                                            </div>
-                                        ))}
+
+                                                        {/* Card Body */}
+                                                        {!hasTeam ? (
+                                                            <div className="flex-1 p-4 bg-emerald-500/10 text-center flex flex-col justify-center items-center min-h-[120px]">
+                                                                <div className="text-[10px] uppercase font-extrabold text-emerald-300 tracking-wider">
+                                                                    FREE SLOT
+                                                                </div>
+                                                                <div className="text-xs text-slate-400 mt-2">
+                                                                    Guide: —
+                                                                </div>
+                                                            </div>
+                                                        ) : (
+                                                            <div className="flex-1 p-4 text-center flex flex-col justify-between items-center min-h-[120px] min-w-0">
+                                                                <div className="w-full min-w-0">
+                                                                    <div className="text-[10px] uppercase font-extrabold text-blue-400 tracking-wider">
+                                                                        ASSIGNED TEAM
+                                                                    </div>
+                                                                    <div className="font-bold text-slate-100 text-sm mt-1 break-words" title={teamName}>
+                                                                        {teamName}
+                                                                    </div>
+
+                                                                    {membersWithRoll.length > 0 && (
+                                                                        <div className="my-2.5 space-y-1.5 w-full text-center">
+                                                                            {membersWithRoll.map((m, mIdx) => (
+                                                                                <div
+                                                                                    key={mIdx}
+                                                                                    className="text-xs text-slate-300 leading-snug break-words"
+                                                                                    title={`${m.name} ${m.rollNo ? `(${m.rollNo})` : ''}`}
+                                                                                >
+                                                                                    <span className="font-semibold text-slate-100 block">{m.name}</span>
+                                                                                    {m.rollNo && (
+                                                                                        <span className="text-slate-400 font-mono text-[10px] break-all block">({m.rollNo})</span>
+                                                                                    )}
+                                                                                </div>
+                                                                            ))}
+                                                                        </div>
+                                                                    )}
+                                                                </div>
+
+                                                                <div className="text-xs text-blue-300 font-semibold mt-2 pt-2 border-t border-[#243554] w-full break-words" title={`Guide: ${guideName}`}>
+                                                                    Guide: {guideName}
+                                                                </div>
+                                                            </div>
+                                                        )}
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
                                     </div>
                                 </div>
                             );

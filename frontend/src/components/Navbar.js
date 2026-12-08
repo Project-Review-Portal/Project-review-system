@@ -77,7 +77,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
             case 'student':
                 return [
                     {
-                        title: 'Navigation',
+                        title: '',
                         items: [
                             { label: 'Dashboard', path: '/student-dashboard', exact: true, icon: LayersIcon },
                             { label: 'Team Formation', path: '/student-dashboard/team', icon: UsersIcon },
@@ -95,9 +95,9 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
             case 'guide':
                 return [
                     {
-                        title: 'Navigation',
+                        title: '',
                         items: [
-                            { label: 'Guide Cockpit', path: '/guide-dashboard', exact: true, icon: LayersIcon },
+                            { label: 'Guide Dashboard', path: '/guide-dashboard', exact: true, icon: LayersIcon },
                             { label: 'My Teams', path: '/guide-dashboard/my-teams', icon: UsersIcon },
                             { label: 'Team Attendance', path: '/guide-dashboard/attendance', icon: ClockIcon },
                             { label: 'Student Requests', path: '/guide-dashboard/requests', icon: UserIcon },
@@ -123,7 +123,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                     { label: 'Mark Teams', path: '/panel-dashboard/mark-teams', icon: CheckCircleIcon },
                     { label: 'Guide Me', path: '/panel-dashboard/guide-me', icon: ShieldCheckIcon }
                 );
-                return [{ title: 'Navigation', items: panelItems }];
+                return [{ title: '', items: panelItems }];
             }
 
             case 'admin': {
@@ -140,10 +140,11 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                             { label: 'Student Registration', path: `${prefix}/user-management`, icon: UserIcon },
                             {
                                 label: 'Settings',
-                                path: `${prefix}/admin-settings`,
+                                path: `${prefix}/admin-settings?section=guide-selection`,
+                                basePath: `${prefix}/admin-settings`,
                                 icon: KeyIcon,
                                 subItems: [
-                                    { label: 'Guide Selection', path: `${prefix}/admin-settings?section=guide-selection` },
+                                    { label: 'Guide Selection', path: `${prefix}/admin-settings?section=guide-selection`, defaultForBase: true },
                                     { label: 'Team Size', path: `${prefix}/admin-settings?section=team-size` },
                                     { label: 'Reviews & Viva', path: `${prefix}/admin-settings?section=reviews` }
                                 ]
@@ -169,17 +170,17 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                     });
                 }
 
-                // Always make Admin Global Management accessible directly in the Left Sidebar
+                // Admin Global Management on Left Sidebar
                 groups.push({
                     title: 'Global Management',
                     items: [
                         {
-                            label: 'Global Settings Overview',
-                            path: globalBase,
-                            exact: true,
+                            label: 'Global Settings',
+                            path: `${globalBase}?section=faculty`,
+                            basePath: globalBase,
                             icon: SparklesIcon,
                             subItems: [
-                                { label: 'Faculty & Designation Limits', path: `${globalBase}?section=faculty` },
+                                { label: 'Faculty & Designation Limits', path: `${globalBase}?section=faculty`, defaultForBase: true },
                                 { label: 'Programs Offered', path: `${globalBase}?section=programmes` }
                             ]
                         }
@@ -193,7 +194,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
             case 'coordinator':
                 return [
                     {
-                        title: 'Navigation',
+                        title: '',
                         items: [
                             { label: 'Overview Dashboard', path: '/coordinator-dashboard/dashboard', icon: LayersIcon },
                             { label: 'Project Attendance', path: '/coordinator-dashboard/project-attendance', icon: ClockIcon },
@@ -203,16 +204,17 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                             { label: 'Marking Scheme', path: '/coordinator-dashboard/marking-scheme', icon: CheckCircleIcon },
                             {
                                 label: 'Student Uploads',
-                                path: '/coordinator-dashboard/materials',
+                                path: '/coordinator-dashboard/materials?section=settings',
+                                basePath: '/coordinator-dashboard/materials',
                                 icon: LayersIcon,
                                 subItems: [
-                                    { label: 'Submission Settings', path: '/coordinator-dashboard/materials?section=settings' },
+                                    { label: 'Submission Settings', path: '/coordinator-dashboard/materials?section=settings', defaultForBase: true },
                                     { label: 'Team Uploads', path: '/coordinator-dashboard/materials?section=uploads' }
                                 ]
                             },
                             { label: 'Letter Generation', path: '/coordinator-dashboard/letter-generation', icon: SparklesIcon },
                             { label: 'Review Attendance', path: '/coordinator-dashboard/upload-attendance', icon: ClockIcon },
-                            { label: 'Student Registration', path: '/coordinator-dashboard/registration', icon: KeyIcon },
+                            { label: 'Faculty Registration', path: '/coordinator-dashboard/registration', icon: KeyIcon },
                             { label: 'Broadcasts', path: '/coordinator-dashboard/instruction-template', icon: MailIcon },
                             { label: 'Guide Me', path: '/coordinator-dashboard/guide-me', icon: ShieldCheckIcon }
                         ]
@@ -272,8 +274,13 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
 
     const isItemActive = (item) => {
         const [itemPathname, itemSearch] = item.path.split('?');
+        if (item.basePath) {
+            return location.pathname === item.basePath || location.pathname.startsWith(`${item.basePath}/`);
+        }
         if (itemSearch) {
-            return location.pathname === itemPathname && location.search === `?${itemSearch}`;
+            if (location.pathname === itemPathname && location.search === `?${itemSearch}`) return true;
+            if (item.defaultForBase && location.pathname === itemPathname && !location.search) return true;
+            return false;
         }
         if (item.exact) {
             return location.pathname === itemPathname || location.pathname === `${itemPathname}/`;
@@ -283,59 +290,57 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
 
     const renderSidebarInner = () => (
         <div
-            className="flex flex-col h-full justify-between bg-[#0f2336] text-slate-100"
+            className="flex flex-col h-full justify-between bg-[#0f172a] text-slate-100"
             style={{ width: `${sidebarWidth}px`, minWidth: `${sidebarWidth}px` }}
         >
-            {/* Sidebar Compact Control Header + User Profile Capsule */}
-            <div className="p-4 pt-3 border-b border-white/10">
-                <div className="flex items-center justify-between mb-2.5 px-1">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#c8a24b]/90">
-                        Portal Menu
-                    </span>
+            {/* Sidebar Compact Control Bar + User Profile Capsule */}
+            <div className="p-4 pt-3 border-b border-[#1e2d48]">
+                <div className="flex items-center justify-end mb-2 px-1">
                     <button
                         type="button"
                         onClick={() => {
                             setIsSidebarOpen(false);
                             setIsMobileOpen(false);
                         }}
-                        title="Close Sidebar"
+                        title="Collapse Sidebar"
                         aria-label="Close Sidebar"
-                        className="p-1 rounded text-slate-400 hover:text-white hover:bg-white/10 transition"
+                        className="p-1 rounded text-slate-400 hover:text-blue-300 hover:bg-[#1e2d4a] transition"
                     >
                         <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M11 19l-7-7 7-7m8 14l-7-7 7-7" />
                         </svg>
                     </button>
                 </div>
-                <div className="p-3.5 rounded-xl bg-white/[0.06] border border-white/[0.12] space-y-2.5">
+
+                <div className="p-3.5 rounded-xl bg-[#162238] border border-[#243554] space-y-2.5">
                     <div className="flex items-center gap-3">
-                        <div className="w-9 h-9 rounded-full bg-[#1d3954] border border-[#c8a24b]/50 text-[#f0cf7b] flex items-center justify-center font-bold text-xs flex-shrink-0">
-                            {user?.name ? user.name.slice(0, 2).toUpperCase() : (user?.role?.slice(0, 2).toUpperCase() || 'AU')}
+                        <div className="w-9 h-9 rounded-full bg-blue-600/25 border border-blue-500/40 text-blue-300 flex items-center justify-center font-bold text-xs flex-shrink-0">
+                            {user?.name ? user.name.slice(0, 2).toUpperCase() : (user?.role?.slice(0, 2).toUpperCase() || 'PR')}
                         </div>
                         <div className="min-w-0 flex-1">
-                            <div className="text-xs font-bold text-white truncate">
+                            <div className="text-xs font-bold text-slate-100 truncate">
                                 {user?.name || user?.username || 'Authenticated User'}
                             </div>
-                            <div className="text-[11px] text-slate-300/75 truncate">
+                            <div className="text-[11px] text-slate-400 truncate">
                                 {user?.username || ''}
                             </div>
                         </div>
                     </div>
 
                     <div>
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-white/10 text-sky-100 border border-white/15">
-                            <span className="w-1.5 h-1.5 rounded-full bg-[#c8a24b]" />
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+                            <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
                             <span className="truncate">{userRoleText}</span>
                         </span>
                     </div>
 
-                    <div className="flex items-center justify-between pt-2 border-t border-white/10 text-[11px] text-slate-300">
+                    <div className="flex items-center justify-between pt-2 border-t border-[#243554] text-[11px] text-slate-300">
                         <div className="flex items-center gap-1.5 truncate">
-                            <CalendarIcon className="w-3.5 h-3.5 flex-shrink-0 text-[#c8a24b]" />
-                            <span className="truncate">Batch: {sessionName}</span>
+                            <CalendarIcon className="w-3.5 h-3.5 flex-shrink-0 text-blue-400" />
+                            <span className="truncate">{sessionName}</span>
                         </div>
                         {isReadOnly && (
-                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/30">
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[9px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
                                 <LockIcon className="w-2.5 h-2.5" />
                                 Read
                             </span>
@@ -344,7 +349,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
 
                     {/* Panel Switcher for Multi-panel Coordinators */}
                     {displayPanelsSelect && (
-                        <div className="pt-2 border-t border-white/10">
+                        <div className="pt-2 border-t border-[#243554]">
                             <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                                 Active Panel
                             </label>
@@ -359,7 +364,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                         window.location.reload();
                                     }
                                 }}
-                                className="w-full text-xs px-2.5 py-1.5 border border-white/20 rounded-lg bg-[#163149] text-white font-semibold focus:outline-none focus:border-[#c8a24b]"
+                                className="w-full text-xs px-2.5 py-1.5 border border-[#2c4166] rounded-lg bg-[#0d1526] text-slate-100 font-semibold focus:outline-none focus:border-blue-500"
                             >
                                 {coordinatorPanels.map(p => (
                                     <option key={p._id} value={p._id}>{p.name}</option>
@@ -370,13 +375,15 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                 </div>
             </div>
 
-            {/* Scrollable Navigation Rail (Zero Chevron Arrowmarks) */}
+            {/* Scrollable Navigation Rail (Zero "NAVIGATION" text & Zero Arrowmarks) */}
             <div className="flex-1 overflow-y-auto px-3 py-4 space-y-5 sidebar-scroll">
-                {navGroups.map((group) => (
-                    <div key={group.title} className="space-y-1">
-                        <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400/90 px-3 pb-1">
-                            {group.title}
-                        </div>
+                {navGroups.map((group, gIdx) => (
+                    <div key={group.title || `group-${gIdx}`} className="space-y-1">
+                        {group.title && (
+                            <div className="text-[10px] font-bold uppercase tracking-[0.12em] text-slate-400 px-3 pb-1">
+                                {group.title}
+                            </div>
+                        )}
                         {group.items.map((item) => {
                             const Icon = item.icon || LayersIcon;
                             const isActive = isItemActive(item);
@@ -392,17 +399,17 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                         }}
                                         className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-xs font-medium transition-all duration-150 text-left ${
                                             highlight
-                                                ? 'bg-[#253749] text-[#f0cf7b] font-semibold border-l-[3px] border-[#c8a24b] shadow-sm'
-                                                : 'text-slate-300 hover:text-white hover:bg-white/[0.06] border-l-[3px] border-transparent'
+                                                ? 'bg-[#1e2d4a] text-white font-semibold border-l-[3px] border-blue-500 shadow-sm'
+                                                : 'text-slate-300 hover:text-white hover:bg-[#162238] border-l-[3px] border-transparent'
                                         }`}
                                     >
-                                        <Icon className={`w-4 h-4 flex-shrink-0 transition-colors ${highlight ? 'text-[#e4bd5a]' : 'text-slate-400'}`} />
+                                        <Icon className={`w-4 h-4 flex-shrink-0 transition-colors ${highlight ? 'text-blue-400' : 'text-slate-400'}`} />
                                         <span className="truncate">{item.label}</span>
                                     </button>
 
-                                    {/* Vertical top-to-down sub-sections nested cleanly on the left */}
+                                    {/* Sub-items (clicking strictly selects that sub-section) */}
                                     {Array.isArray(item.subItems) && item.subItems.length > 0 && (
-                                        <div className="ml-6 pl-2.5 border-l border-white/10 space-y-0.5 py-0.5">
+                                        <div className="ml-6 pl-2.5 border-l border-[#1e2d48] space-y-0.5 py-0.5">
                                             {item.subItems.map((sub) => {
                                                 const subActive = isItemActive(sub);
                                                 return (
@@ -414,11 +421,11 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                                         }}
                                                         className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-md text-[11px] transition-all text-left ${
                                                             subActive
-                                                                ? 'text-[#f0cf7b] bg-white/[0.08] font-semibold'
-                                                                : 'text-slate-400 hover:text-slate-100 hover:bg-white/[0.04]'
+                                                                ? 'text-blue-300 bg-blue-500/15 font-semibold'
+                                                                : 'text-slate-400 hover:text-slate-100 hover:bg-[#162238]'
                                                         }`}
                                                     >
-                                                        <span className={`w-1 h-1 rounded-full flex-shrink-0 ${subActive ? 'bg-[#c8a24b]' : 'bg-slate-500'}`} />
+                                                        <span className={`w-1.5 h-1.5 rounded-full flex-shrink-0 ${subActive ? 'bg-blue-400' : 'bg-slate-600'}`} />
                                                         <span className="truncate">{sub.label}</span>
                                                     </button>
                                                 );
@@ -433,16 +440,16 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
             </div>
 
             {/* Bottom Dock Controls */}
-            <div className="p-3.5 border-t border-white/10 bg-[#0b1b2b] space-y-2">
+            <div className="p-3.5 border-t border-[#1e2d48] bg-[#0b1120] space-y-2">
                 {['guide', 'panel', 'coordinator', 'assistant coordinator'].includes(user?.role) && (
                     <button
                         onClick={() => {
                             navigate('/role-selection');
                             setIsMobileOpen(false);
                         }}
-                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 transition"
+                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 bg-[#162238] hover:bg-[#1e2d4a] border border-[#243554] transition"
                     >
-                        <RefreshIcon className="w-3.5 h-3.5 text-[#c8a24b]" />
+                        <RefreshIcon className="w-3.5 h-3.5 text-blue-400" />
                         <span>Switch Role</span>
                     </button>
                 )}
@@ -454,9 +461,9 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                             navigate(sid ? `/admin-dashboard/session/${sid}` : '/admin-dashboard');
                             setIsMobileOpen(false);
                         }}
-                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 transition"
+                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 bg-[#162238] hover:bg-[#1e2d4a] border border-[#243554] transition"
                     >
-                        <LayersIcon className="w-3.5 h-3.5 text-[#c8a24b]" />
+                        <LayersIcon className="w-3.5 h-3.5 text-blue-400" />
                         <span>Switch Programme</span>
                     </button>
                 )}
@@ -467,18 +474,18 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                             navigate('/admin-dashboard');
                             setIsMobileOpen(false);
                         }}
-                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 bg-white/[0.05] hover:bg-white/[0.12] border border-white/15 transition"
+                        className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-200 bg-[#162238] hover:bg-[#1e2d4a] border border-[#243554] transition"
                     >
-                        <CalendarIcon className="w-3.5 h-3.5 text-[#c8a24b]" />
+                        <CalendarIcon className="w-3.5 h-3.5 text-blue-400" />
                         <span>Switch Session</span>
                     </button>
                 )}
 
                 <button
                     onClick={handleLogout}
-                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-slate-100 bg-transparent hover:bg-white/[0.1] border border-white/20 transition"
+                    className="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-lg text-xs font-semibold text-rose-300 bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 transition"
                 >
-                    <LogoutIcon className="w-3.5 h-3.5 text-slate-300" />
+                    <LogoutIcon className="w-3.5 h-3.5 text-rose-400" />
                     <span>Sign Out</span>
                 </button>
             </div>
@@ -487,53 +494,48 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
 
     return (
         <>
-            {/* Top Institutional Header Strip (Brand, Open/Close Sidebar Toggle, Session Pill — NO top menu tabs) */}
+            {/* Top Dark Navy Header Strip (Brand, Open/Close Sidebar Toggle, Session Pill) */}
             <header className="sticky top-0 z-40 h-16 w-full glass-nav px-3 sm:px-5 flex items-center justify-between">
                 <div className="flex items-center gap-3 min-w-0">
-                    {/* Universal Sidebar Open / Close Button (Desktop & Mobile) */}
                     <button
                         type="button"
                         onClick={toggleSidebar}
                         title={isSidebarOpen ? 'Collapse Left Sidebar' : 'Open Left Sidebar'}
                         aria-label="Toggle Left Navigation Sidebar"
-                        className="p-2 rounded-lg text-[#0f2336] bg-[#faf8f3] hover:bg-[#f1ece0] border border-[#ddd5c5] transition active:scale-95 flex-shrink-0"
+                        className="p-2 rounded-lg text-slate-200 bg-[#162238] hover:bg-[#1e2d4a] border border-[#26354d] transition active:scale-95 flex-shrink-0"
                     >
                         <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             <path strokeLinecap="round" strokeLinejoin="round" d="M4 6h16M4 12h16M4 18h16" />
                         </svg>
                     </button>
 
-                    {/* Institutional Emblem & Title */}
                     <div
                         onClick={() => navigate(getHomePath())}
                         className="flex items-center gap-2.5 sm:gap-3 cursor-pointer min-w-0"
                     >
-                        <div className="w-9 h-9 rounded-full bg-[#0f2336] border-2 border-[#c8a24b] text-[#f0cf7b] flex items-center justify-center shadow-xs flex-shrink-0">
-                            <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.8}>
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l9-5-9-5-9 5 9 5z" />
-                                <path strokeLinecap="round" strokeLinejoin="round" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z" />
-                            </svg>
+                        <div className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-400 flex items-center justify-center shadow-xs flex-shrink-0">
+                            <LayersIcon className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                            <div className="font-institutional text-sm sm:text-base font-bold text-[#0f2336] tracking-wide truncate leading-tight">
-                                ANNA UNIVERSITY
+                            <div className="text-sm sm:text-base font-bold text-slate-100 tracking-tight truncate leading-tight">
+                                Project Review Portal
                             </div>
-                            <div className="text-[9px] sm:text-[10px] font-semibold uppercase tracking-[0.12em] text-[#5b6878] truncate">
-                                Official Academic Portal <span className="hidden md:inline text-[#9e7622]">· Project Review &amp; Evaluation System · V2.4</span>
+                            <div className="text-[10px] font-medium uppercase tracking-[0.12em] text-slate-400 truncate">
+                                Academic Portal <span className="hidden md:inline text-blue-400">· V2.4</span>
                             </div>
                         </div>
                     </div>
                 </div>
 
-                {/* Right Utility Cluster (Session Context + Sign Out Button) */}
+                {/* Right Utility Cluster */}
                 <div className="flex items-center gap-2 sm:gap-2.5 flex-shrink-0">
-                    <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#faf8f3] border border-[#ddd5c5] text-xs font-semibold text-[#0f2336]">
-                        <CalendarIcon className="w-3.5 h-3.5 text-[#9e7622]" />
+                    <div className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#162238] border border-[#26354d] text-xs font-semibold text-slate-200">
+                        <CalendarIcon className="w-3.5 h-3.5 text-blue-400" />
                         <span className="max-w-[180px] truncate">{sessionName}</span>
                     </div>
 
                     {isReadOnly && (
-                        <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#fdf8ea] text-[#8a6116] border border-[#e7ce93]">
+                        <span className="hidden md:inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-sky-500/15 text-sky-300 border border-sky-500/30">
                             <LockIcon className="w-3 h-3" />
                             Read-Only
                         </span>
@@ -544,7 +546,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                         onClick={handleLogout}
                         title="Sign Out"
                         aria-label="Sign Out"
-                        className="p-2 rounded-lg text-[#0f2336] bg-[#faf8f3] hover:bg-rose-50 hover:text-rose-700 hover:border-rose-200 border border-[#ddd5c5] transition active:scale-95"
+                        className="p-2 rounded-lg text-slate-300 bg-[#162238] hover:bg-rose-500/20 hover:text-rose-300 hover:border-rose-500/30 border border-[#26354d] transition active:scale-95"
                     >
                         <LogoutIcon className="w-4 h-4" />
                     </button>
@@ -554,11 +556,11 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
             {/* Desktop Open/Closable & Adjustable Left Sidebar */}
             <aside
                 aria-label="Primary Sidebar Navigation"
-                className="hidden lg:flex fixed left-0 top-16 bottom-0 z-30 bg-[#0f2336] overflow-hidden shadow-[4px_0_24px_-4px_rgba(15,35,54,0.18)]"
+                className="hidden lg:flex fixed left-0 top-16 bottom-0 z-30 bg-[#0f172a] overflow-hidden shadow-[4px_0_24px_-4px_rgba(2,6,23,0.65)]"
                 style={{
                     width: isSidebarOpen ? `${sidebarWidth}px` : '0px',
                     transition: isResizing ? 'none' : 'width 240ms cubic-bezier(0.16, 1, 0.3, 1)',
-                    borderRight: isSidebarOpen ? '1px solid rgba(200, 162, 75, 0.25)' : 'none',
+                    borderRight: isSidebarOpen ? '1px solid #1e2d48' : 'none',
                 }}
             >
                 {renderSidebarInner()}
@@ -571,21 +573,21 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                         title="Drag to resize sidebar (double-click to reset width)"
                         onMouseDown={startResizing}
                         onDoubleClick={resetSidebarWidth}
-                        className="absolute top-0 right-0 bottom-0 w-2 cursor-col-resize group flex items-center justify-center hover:bg-[#c8a24b]/25 transition-colors z-40"
+                        className="absolute top-0 right-0 bottom-0 w-2 cursor-col-resize group flex items-center justify-center hover:bg-blue-500/25 transition-colors z-40"
                     >
-                        <div className="w-0.5 h-10 rounded-full bg-white/20 group-hover:bg-[#c8a24b] transition-colors" />
+                        <div className="w-0.5 h-10 rounded-full bg-slate-600/40 group-hover:bg-blue-400 transition-colors" />
                     </div>
                 )}
             </aside>
 
-            {/* Mobile Left Slide-Over Drawer (Screens < lg) */}
+            {/* Mobile Left Slide-Over Drawer */}
             {isMobileOpen && (
                 <div className="lg:hidden fixed inset-0 z-50 flex">
                     <div
                         onClick={() => setIsMobileOpen(false)}
-                        className="fixed inset-0 bg-[#0f2336]/55 backdrop-blur-xs transition-opacity"
+                        className="fixed inset-0 bg-[#020617]/75 backdrop-blur-xs transition-opacity"
                     />
-                    <div className="relative h-full bg-[#0f2336] shadow-2xl z-10 animate-slide-in flex flex-col max-w-[85vw]">
+                    <div className="relative h-full bg-[#0f172a] shadow-2xl z-10 animate-slide-in flex flex-col max-w-[85vw] border-r border-[#1e2d48]">
                         {renderSidebarInner()}
                     </div>
                 </div>

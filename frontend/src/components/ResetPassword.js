@@ -52,33 +52,33 @@ const ResetPassword = () => {
     <div className="min-h-screen flex items-center justify-center bg-mesh-pattern px-4">
       <div className="au-card-accent max-w-md w-full space-y-6 p-8 rounded-2xl">
         <div className="text-center">
-          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#9e7622] block mb-1">Anna University Portal</span>
-          <h2 className="font-institutional text-2xl font-bold text-[#0f2336]">Reset Password</h2>
+          <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-blue-400 block mb-1">Project Review Portal</span>
+          <h2 className="text-2xl font-bold text-slate-100">Reset Password</h2>
         </div>
         {status.message && (
-          <div className={`${status.type === 'success' ? 'bg-emerald-50 text-emerald-800 border-emerald-200' : 'bg-rose-50 text-rose-800 border-rose-200'} border px-4 py-3 rounded-xl text-xs font-semibold`}>
+          <div className={`${status.type === 'success' ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30' : 'bg-rose-500/15 text-rose-300 border-rose-500/30'} border px-4 py-3 rounded-xl text-xs font-semibold`}>
             {status.message}
           </div>
         )}
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#5b6878] mb-1">Current (default) password</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Current (default) password</label>
             <input type="password" name="oldPassword" value={form.oldPassword} onChange={handleChange}
-              required className="neo-input block w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f2336]" />
+              required className="neo-input block w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-100" />
            
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#5b6878] mb-1">New password</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">New password</label>
             <input type="password" name="newPassword" value={form.newPassword} onChange={handleChange}
-              required className="neo-input block w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f2336]" />
+              required className="neo-input block w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-100" />
           </div>
           <div>
-            <label className="block text-xs font-bold uppercase tracking-wider text-[#5b6878] mb-1">Confirm new password</label>
+            <label className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1">Confirm new password</label>
             <input type="password" name="confirmPassword" value={form.confirmPassword} onChange={handleChange}
-              required className="neo-input block w-full rounded-xl px-3.5 py-2.5 text-sm text-[#0f2336]" />
+              required className="neo-input block w-full rounded-xl px-3.5 py-2.5 text-sm text-slate-100" />
           </div>
           <button type="submit" disabled={loading || !hasToken}
-            className="w-full py-2.5 px-4 text-xs font-bold uppercase tracking-wider text-white bg-[#0f2336] hover:bg-[#18334d] rounded-xl transition disabled:opacity-50">
+            className="w-full py-2.5 px-4 text-xs font-bold uppercase tracking-wider text-white bg-blue-600 hover:bg-blue-500 rounded-xl transition disabled:opacity-50">
             {loading ? 'Updating...' : 'Update Password'}
           </button>
         </form>

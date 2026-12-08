@@ -386,15 +386,6 @@ const GuideReview = () => {
                                     const hasFN = slotsForDate.some(s => new Date(s.startTime).getHours() < 12);
                                     const hasAN = slotsForDate.some(s => new Date(s.startTime).getHours() >= 12);
 
-                                    const chunkArray = (arr, size) => {
-                                        const chunks = [];
-                                        for (let i = 0; i < arr.length; i += size) {
-                                            chunks.push(arr.slice(i, i + size));
-                                        }
-                                        return chunks;
-                                    };
-                                    const chunks = chunkArray(slotsForDate, 5);
-
                                     const dateObj = group.dateVal;
                                     const formattedDateLabel = dateObj.toLocaleDateString('en-US', { day: 'numeric', month: 'short', year: 'numeric' });
                                     const dayName = dateObj.toLocaleDateString('en-US', { weekday: 'long' });
@@ -417,110 +408,87 @@ const GuideReview = () => {
                                                 </div>
                                             </div>
 
-                                            {/* Right Column: Chunks of Slots */}
-                                            <div className="flex-1 space-y-4">
-                                                {chunks.map((chunk, chunkIdx) => (
-                                                    <div key={chunkIdx} className="space-y-1">
-                                                        {/* Header Row (Periods) */}
-                                                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-                                                            {chunk.map((slot, sIdx) => (
-                                                                <div key={sIdx} className="bg-indigo-600 text-white font-bold text-[10px] text-center py-1.5 px-2 rounded-t uppercase tracking-wider">
+                                            {/* Right Column: Clean Responsive Slot Cards (Header paired with body) */}
+                                            <div className="flex-1 min-w-0">
+                                                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                                                    {slotsForDate.map((slot, sIdx) => {
+                                                        const currentTeamId = modifiedAssignments[slot._id] !== undefined ? modifiedAssignments[slot._id] : (slot.team?._id?.toString() || null);
+                                                        const isAssigned = !!currentTeamId;
+                                                        const isMyTeam = isAssigned && (
+                                                            myTeams.some(t => t._id?.toString() === currentTeamId?.toString()) ||
+                                                            (slot.team?.guidePreference?._id?.toString() === guideUser?._id?.toString())
+                                                        );
+                                                        const canEdit = queueStatus === null || queueStatus.myTurn;
+                                                        const teamObj = isMyTeam ? (myTeams.find(t => t._id === currentTeamId) || slot.team) : slot.team;
+
+                                                        return (
+                                                            <div key={sIdx} className="min-w-0 w-full flex flex-col rounded-xl overflow-hidden border border-[#26354d] bg-[#162238] shadow-sm">
+                                                                <div className="bg-[#1e3a8a] text-blue-100 font-bold text-[10px] text-center py-1.5 px-2 uppercase tracking-wider border-b border-blue-500/30">
                                                                     {formatPeriodLabel(slot.startTime, slot.endTime)}
                                                                 </div>
-                                                            ))}
-                                                            {/* Fill remaining empty columns */}
-                                                            {chunk.length < 5 && Array.from({ length: 5 - chunk.length }).map((_, i) => (
-                                                                <div key={`empty-hdr-${i}`} className="hidden sm:block"></div>
-                                                            ))}
-                                                        </div>
 
-                                                        {/* Slots Row (Cards) */}
-                                                        <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
-                                                            {chunk.map((slot, sIdx) => {
-                                                                const currentTeamId = modifiedAssignments[slot._id] !== undefined ? modifiedAssignments[slot._id] : (slot.team?._id?.toString() || null);
-                                                                const isAssigned = !!currentTeamId;
-                                                                const isMyTeam = isAssigned && (
-                                                                    myTeams.some(t => t._id?.toString() === currentTeamId?.toString()) ||
-                                                                    (slot.team?.guidePreference?._id?.toString() === guideUser?._id?.toString())
-                                                                );
-                                                                // Disable editing if it's not this guide's turn
-                                                                const canEdit = queueStatus === null || queueStatus.myTurn;
-
-                                                                if (!isAssigned) {
-                                                                    return (
-                                                                        <div key={sIdx} className="border p-3 bg-green-50/30 border-green-200 rounded-b text-center flex flex-col justify-between items-center transition-colors hover:bg-green-50/50 min-h-[105px]">
-                                                                            <div className="text-[9px] uppercase font-extrabold text-green-700 tracking-wider mb-2">Free Slot</div>
-                                                                            {canEdit ? (
-                                                                                <select
-                                                                                    value=""
-                                                                                    onChange={(e) => {
-                                                                                        const val = e.target.value;
-                                                                                        if (val) {
-                                                                                            setModifiedAssignments(prev => ({
-                                                                                                ...prev,
-                                                                                                [slot._id]: val
-                                                                                            }));
-                                                                                        }
-                                                                                    }}
-                                                                                    className="w-full border border-green-300 rounded px-2 py-1 text-xs bg-white text-gray-800 font-medium cursor-pointer shadow-sm hover:border-green-400 focus:outline-none"
-                                                                                >
-                                                                                    <option value="">-- Assign Team --</option>
-                                                                                    {myTeams
-                                                                                        .filter(t => !assignedTeamIds.has(t._id?.toString()))
-                                                                                        .map(t => (
-                                                                                            <option key={t._id} value={t._id}>{t.teamName}</option>
-                                                                                        ))
-                                                                                    }
-                                                                                </select>
-                                                                            ) : (
-                                                                                <div className="text-[10px] text-amber-600 font-semibold">Locked — not your turn</div>
-                                                                            )}
-                                                                            <div className="text-[10px] text-gray-400 mt-2">Supervisor: —</div>
-                                                                        </div>
-                                                                    );
-                                                                } else if (isMyTeam) {
-                                                                    const teamObj = myTeams.find(t => t._id === currentTeamId) || slot.team;
-                                                                    return (
-                                                                        <div key={sIdx} className="border p-3 bg-indigo-50 border-indigo-200 rounded-b text-center flex flex-col justify-between items-center transition-colors hover:bg-indigo-100/30 min-h-[105px]">
-                                                                            <div>
-                                                                                <div className="text-[9px] uppercase font-extrabold text-indigo-700 tracking-wider">My Team Assigned</div>
-                                                                                <div className="font-bold text-gray-800 text-xs truncate max-w-full" title={teamObj?.teamName}>{teamObj?.teamName}</div>
-                                                                                <div className="text-[9px] text-indigo-600 font-semibold truncate max-w-full" title={`Supervisor: ${guideUser?.name || 'You'}`}>Supervisor: {guideUser?.name || 'You'}</div>
-                                                                            </div>
-                                                                            {canEdit && (
-                                                                                <button
-                                                                                    onClick={() => {
+                                                                {!isAssigned ? (
+                                                                    <div className="flex-1 p-3 bg-emerald-500/10 text-center flex flex-col justify-between items-center min-h-[110px]">
+                                                                        <div className="text-[10px] uppercase font-extrabold text-emerald-300 tracking-wider mb-2">Free Slot</div>
+                                                                        {canEdit ? (
+                                                                            <select
+                                                                                value=""
+                                                                                onChange={(e) => {
+                                                                                    const val = e.target.value;
+                                                                                    if (val) {
                                                                                         setModifiedAssignments(prev => ({
                                                                                             ...prev,
-                                                                                            [slot._id]: null // mark as cleared
+                                                                                            [slot._id]: val
                                                                                         }));
-                                                                                    }}
-                                                                                    className="mt-2 px-2.5 py-1 bg-white hover:bg-red-50 text-red-600 border border-red-200 hover:border-red-300 rounded text-[9px] font-bold uppercase transition shadow-sm w-full"
-                                                                                >
-                                                                                    Unassign
-                                                                                </button>
-                                                                            )}
+                                                                                    }
+                                                                                }}
+                                                                                className="w-full border border-emerald-500/40 rounded px-2 py-1.5 text-xs bg-[#0d1526] text-slate-100 font-medium cursor-pointer focus:outline-none focus:border-blue-500"
+                                                                            >
+                                                                                <option value="">-- Assign Team --</option>
+                                                                                {myTeams
+                                                                                    .filter(t => !assignedTeamIds.has(t._id?.toString()))
+                                                                                    .map(t => (
+                                                                                        <option key={t._id} value={t._id}>{t.teamName}</option>
+                                                                                    ))
+                                                                                }
+                                                                            </select>
+                                                                        ) : (
+                                                                            <div className="text-[10px] text-sky-300 font-semibold">Locked — not your turn</div>
+                                                                        )}
+                                                                        <div className="text-[10px] text-slate-400 mt-2">Supervisor: —</div>
+                                                                    </div>
+                                                                ) : isMyTeam ? (
+                                                                    <div className="flex-1 p-3 bg-blue-500/15 text-center flex flex-col justify-between items-center min-h-[110px] min-w-0">
+                                                                        <div className="w-full min-w-0">
+                                                                            <div className="text-[10px] uppercase font-extrabold text-blue-400 tracking-wider">My Team Assigned</div>
+                                                                            <div className="font-bold text-slate-100 text-xs mt-1 break-words" title={teamObj?.teamName}>{teamObj?.teamName}</div>
+                                                                            <div className="text-[10px] text-blue-300 font-semibold mt-0.5 break-words" title={`Supervisor: ${guideUser?.name || 'You'}`}>Supervisor: {guideUser?.name || 'You'}</div>
                                                                         </div>
-                                                                    );
-                                                                } else {
-                                                                    const teamName = slot.team?.teamName || 'N/A';
-                                                                    const otherGuideName = slot.team?.guidePreference?.name || 'N/A';
-                                                                    return (
-                                                                        <div key={sIdx} className="border p-3 bg-red-50/20 border-red-100 rounded-b text-center flex flex-col justify-center items-center text-red-800 min-h-[105px]">
-                                                                            <div className="text-[9px] uppercase font-extrabold text-red-500 tracking-wider mb-1">Occupied</div>
-                                                                            <div className="font-bold text-gray-700 text-xs truncate max-w-full" title={teamName}>{teamName}</div>
-                                                                            <div className="text-[9px] text-gray-500 mt-1 truncate max-w-full" title={`Supervisor: ${otherGuideName}`}>Supervisor: {otherGuideName}</div>
-                                                                        </div>
-                                                                    );
-                                                                }
-                                                            })}
-                                                            {/* Fill remaining empty columns */}
-                                                            {chunk.length < 5 && Array.from({ length: 5 - chunk.length }).map((_, i) => (
-                                                                <div key={`empty-card-${i}`} className="hidden sm:block"></div>
-                                                            ))}
-                                                        </div>
-                                                    </div>
-                                                ))}
+                                                                        {canEdit && (
+                                                                            <button
+                                                                                onClick={() => {
+                                                                                    setModifiedAssignments(prev => ({
+                                                                                        ...prev,
+                                                                                        [slot._id]: null
+                                                                                    }));
+                                                                                }}
+                                                                                className="mt-2 px-2.5 py-1 bg-rose-500/15 hover:bg-rose-500/25 text-rose-300 border border-rose-500/30 rounded text-[10px] font-bold uppercase transition w-full"
+                                                                            >
+                                                                                Unassign
+                                                                            </button>
+                                                                        )}
+                                                                    </div>
+                                                                ) : (
+                                                                    <div className="flex-1 p-3 bg-rose-500/10 text-center flex flex-col justify-center items-center min-h-[110px] min-w-0">
+                                                                        <div className="text-[10px] uppercase font-extrabold text-rose-300 tracking-wider mb-1">Occupied</div>
+                                                                        <div className="font-bold text-slate-100 text-xs break-words" title={slot.team?.teamName || 'N/A'}>{slot.team?.teamName || 'N/A'}</div>
+                                                                        <div className="text-[10px] text-slate-400 mt-1 break-words" title={`Supervisor: ${slot.team?.guidePreference?.name || 'N/A'}`}>Supervisor: {slot.team?.guidePreference?.name || 'N/A'}</div>
+                                                                    </div>
+                                                                )}
+                                                            </div>
+                                                        );
+                                                    })}
+                                                </div>
                                             </div>
                                         </div>
                                     );

@@ -51,7 +51,7 @@ const AdminDashboard = () => {
     };
 
     return (
-        <div className="min-h-screen bg-[#faf8f3]">
+        <div className="min-h-screen bg-[#0b1120]">
             <Navbar user={user} onLogout={handleLogout} activeProgramme={activeProgramme} />
             <main style={mainStyle} className="min-h-[calc(100vh-4rem)]">
                 <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">

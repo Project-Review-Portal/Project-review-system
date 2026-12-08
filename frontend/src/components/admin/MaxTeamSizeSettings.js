@@ -95,13 +95,13 @@ const MaxTeamSizeSettings = ({ programme }) => {
         }
     };
 
-    if (loading) return <div className="text-sm text-[#5b6878] p-4">Loading team size settings...</div>;
+    if (loading) return <div className="text-sm text-slate-400 p-4">Loading team size settings...</div>;
 
     return (
         <div className="max-w-xl">
             <form onSubmit={handleSetMaxTeamSize} className="space-y-4">
                 <div>
-                    <label htmlFor="maxTeamSize" className="block text-xs font-bold uppercase tracking-wider text-[#5b6878] mb-1.5">
+                    <label htmlFor="maxTeamSize" className="block text-xs font-bold uppercase tracking-wider text-slate-400 mb-1.5">
                         Maximum Members Per Team
                     </label>
                     <input
@@ -109,17 +109,17 @@ const MaxTeamSizeSettings = ({ programme }) => {
                         id="maxTeamSize"
                         value={maxTeamSize}
                         onChange={(e) => setMaxTeamSize(e.target.value)}
-                        className="neo-input block w-44 rounded-lg px-3.5 py-2.5 text-sm font-mono font-bold text-[#0f2336]"
+                        className="neo-input block w-44 rounded-lg px-3.5 py-2.5 text-sm font-mono font-bold text-slate-100"
                         min="1"
                         required
                     />
-                    <p className="text-xs text-[#5b6878] mt-1.5">
-                        Currently saved limit: <span className="font-mono font-semibold text-[#0f2336]">{currentMaxTeamSize}</span> students per team.
+                    <p className="text-xs text-slate-400 mt-1.5">
+                        Currently saved limit: <span className="font-mono font-semibold text-blue-300">{currentMaxTeamSize}</span> students per team.
                     </p>
                 </div>
                 <button
                     type="submit"
-                    className="inline-flex justify-center py-2.5 px-6 rounded-lg text-xs font-bold uppercase tracking-wider text-white bg-[#0f2336] hover:bg-[#18334d] active:scale-[0.98] transition shadow-sm"
+                    className="inline-flex justify-center py-2.5 px-6 rounded-lg text-xs font-bold uppercase tracking-wider text-white bg-blue-600 hover:bg-blue-500 active:scale-[0.98] transition shadow-sm"
                 >
                     Update Max Team Size
                 </button>

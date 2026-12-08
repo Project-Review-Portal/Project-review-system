@@ -3,7 +3,7 @@ import React, { useRef, useState } from 'react';
 export const SpotlightCard = ({
   children,
   className = "",
-  spotlightColor = "rgba(200, 162, 75, 0.09)",
+  spotlightColor = "rgba(59, 130, 246, 0.14)",
   ...props
 }) => {
   const divRef = useRef(null);
@@ -30,7 +30,7 @@ export const SpotlightCard = ({
       onMouseMove={handleMouseMove}
       onMouseEnter={handleMouseEnter}
       onMouseLeave={handleMouseLeave}
-      className={`relative overflow-hidden rounded-2xl border border-[#e5dfd3] bg-white shadow-[0_2px_10px_rgba(15,35,54,0.035)] transition-all duration-300 ease-out hover:border-[#c8a24b]/70 hover:shadow-[0_12px_32px_-6px_rgba(15,35,54,0.08)] ${className}`}
+      className={`relative overflow-hidden rounded-2xl border border-[#1e2d48] bg-[#111b2e] shadow-[0_6px_24px_rgba(2,6,23,0.4)] transition-all duration-300 ease-out hover:border-blue-500/45 hover:shadow-[0_12px_32px_-6px_rgba(2,6,23,0.65)] ${className}`}
       {...props}
     >
       {/* Dynamic Cursor Spotlight Layer */}
