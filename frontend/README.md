@@ -1,70 +1,69 @@
-# Getting Started with Create React App
+# Project Review System — Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+React 18 client application for the Academic Project Review & Viva Management Portal, styled with a Dark Midnight Navy & Cobalt Blue design system and backed by a collapsible, drag-resizable left sidebar navigation.
+
+## Stack & Key Libraries
+
+- **React** `18.2.0` (`react-router-dom` `^6.2.2`)
+- **Styling**: Tailwind CSS `^3.2.7` + custom CSS variables & utility classes in `src/index.css`
+- **HTTP Client**: Axios (`REACT_APP_SERVER_API_KEY`, defaults to `http://localhost:3626`)
+- **Animations**: Anime.js `^4.5.0` & React Bits–inspired UI primitives (`src/components/ui/`)
+- **Rich Text Editing**: CKEditor 5 (`@ckeditor/ckeditor5-react`, `@ckeditor/ckeditor5-build-classic`)
+- **Icons**: Lucide React (`lucide-react`) & Heroicons (`@heroicons/react`)
+
+## Visual Theme & Layout Architecture
+
+- **Midnight Navy & Blue Palette** (`src/index.css`):
+  - Canvas `#0B1120`, elevated cards `#111B2E`, recessed surfaces `#162238`
+  - Cobalt Blue `#2563EB` & Sky Blue `#60A5FA` primary accents
+  - Typography: `Plus Jakarta Sans` UI body & `JetBrains Mono` (`tabular-nums`) for scores/metrics
+- **Collapsible & Drag-Resizable Left Sidebar** (`src/context/SidebarContext.js`, `src/components/Navbar.js`):
+  - Desktop sidebar can be opened/closed cleanly and resized smoothly between `220px` and `420px` (persisted in `localStorage`)
+  - Responsive mobile slide-over drawer
+  - Includes Admin **Global Management** links (`?section=faculty` and `?section=programmes`) directly in the left navigation
+  - Includes a **Switch Role** button routing back to `/role-selection` for multi-role faculty
+- **Isolated Sub-Section Navigation**:
+  - Top-to-bottom expandable subsections and isolated `?section=` routing across `AdminSettings.js`, `GlobalManagement.js`, and `MaterialsTab.js` so only the active section is rendered
+
+## Directory Structure
+
+```text
+frontend/src/
+├── components/
+│   ├── admin/           # Admin dashboard, Global Management, Settings, Panels, Student Management
+│   ├── coordinator/     # Coordinator Dashboard, Attendance, Viva Panel Formation, Faculty Registration, Letters
+│   │   └── materials/   # Session & review material uploads (MaterialsTab)
+│   ├── guide/           # Guide Dashboard, My Teams, Team Attendance, Requests, Marking, Final Reports
+│   ├── panel/           # Panel Dashboard, Assigned Teams, Review Schedules, Panel Marking
+│   ├── student/         # Student Dashboard, Team Invites, Guide Requests, Attendance, Final Reports
+│   ├── ui/              # Shared themed UI primitives
+│   ├── Login.js         # Authentication screen
+│   ├── Navbar.js        # Persistent collapsible/resizable left sidebar
+│   ├── RoleSelection.js # Session -> Role & Programme -> Panel multi-step selector
+│   └── ...
+├── context/
+│   └── SidebarContext.js
+├── pages/
+│   └── GuideDashboard.js
+├── styles/
+└── utils/
+    └── toast.js
+```
+
+## Environment Configuration
+
+Create `frontend/.env` when overriding the backend URL:
+
+```env
+REACT_APP_SERVER_API_KEY=http://localhost:3626
+```
 
 ## Available Scripts
 
-In the project directory, you can run:
+Run from `frontend/` (or use the root scripts `npm run fe` / `npm run test:e2e`):
 
-### `npm start`
-
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
-
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
-
-### `npm test`
-
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
-
-### `npm run build`
-
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
-
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
-
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
-
-### `npm run eject`
-
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
-
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
-
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
-
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
-
-## Learn More
-
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
-
-To learn React, check out the [React documentation](https://reactjs.org/).
-
-### Code Splitting
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
-
-### Analyzing the Bundle Size
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
-
-### Making a Progressive Web App
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
-
-### Advanced Configuration
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
-
-### Deployment
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
-
-### `npm run build` fails to minify
-
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+| Script | Command | Description |
+| :--- | :--- | :--- |
+| `npm start` | `react-scripts start` | Starts the development server on `http://localhost:3000` |
+| `npm run build` | `react-scripts build` | Builds the optimized production bundle into `frontend/build/` |
+| `npm test` | `react-scripts test` | Launches the interactive test runner |
