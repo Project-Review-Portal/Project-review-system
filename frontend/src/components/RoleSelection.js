@@ -31,7 +31,7 @@ const RoleRow = ({ roleObj, loading, getRoleDisplayName, handleRoleSelect }) => 
             }`}
         >
             <div className="flex items-center gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-slate-900 text-white flex items-center justify-center font-bold text-xs shadow-xs">
+                <div className="w-10 h-10 rounded-full bg-[#0f2336] border border-[#c8a24b] text-[#f0cf7b] flex items-center justify-center font-bold text-xs shadow-xs">
                     {roleObj.role.slice(0, 2).toUpperCase()}
                 </div>
                 <div>
@@ -52,7 +52,7 @@ const RoleRow = ({ roleObj, loading, getRoleDisplayName, handleRoleSelect }) => 
                         onClick();
                     }}
                     disabled={loading}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-900 bg-slate-100/80 hover:bg-slate-900 hover:text-white px-3.5 py-2 rounded-xl transition-all border border-slate-200 shadow-xs active:scale-95"
+                    className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0f2336] bg-[#faf8f3] hover:bg-[#0f2336] hover:text-[#f0cf7b] px-3.5 py-2 rounded-lg transition-all border border-[#dcd5c6] shadow-xs active:scale-95"
                 >
                     <span>Enter</span>
                     <ArrowRightIcon className="w-3 h-3" />
@@ -260,15 +260,16 @@ const RoleSelection = () => {
     if (step === 'session') {
         return (
             <div className="min-h-[100dvh] flex items-center justify-center bg-mesh-pattern relative overflow-hidden p-4 py-16">
-                <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gradient-to-b from-blue-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+                <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gradient-to-b from-[#c8a24b]/10 to-transparent rounded-full blur-3xl pointer-events-none" />
 
-                <div className="liquid-glass max-w-lg w-full rounded-3xl p-8 sm:p-10 relative z-10 space-y-6">
+                <div className="liquid-glass border-t-4 border-t-[#c8a24b] max-w-lg w-full rounded-2xl p-8 sm:p-10 relative z-10 space-y-6">
                     <div className="text-center">
-                        <div className="w-12 h-12 rounded-2xl bg-slate-900 text-white flex items-center justify-center mx-auto mb-3 shadow-sm ring-4 ring-white/60">
-                            <CalendarIcon className="w-5 h-5 text-blue-400" />
+                        <div className="w-12 h-12 rounded-full bg-[#0f2336] border-2 border-[#c8a24b] text-[#f0cf7b] flex items-center justify-center mx-auto mb-3 shadow-sm">
+                            <CalendarIcon className="w-5 h-5" />
                         </div>
-                        <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">Academic Session</h2>
-                        <p className="text-slate-500 text-xs sm:text-sm mt-1">Select the active academic term to access allocations:</p>
+                        <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#9e7622] block mb-1">Anna University Portal</span>
+                        <h2 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336] tracking-tight">Academic Session</h2>
+                        <p className="text-[#5b6878] text-xs sm:text-sm mt-1">Select the active academic term to access allocations:</p>
                     </div>
 
                     {loadingSessions ? (
@@ -353,9 +354,9 @@ const RoleSelection = () => {
     if (step === 'panel' && panelsToSelect.length > 0) {
         return (
             <div className="min-h-[100dvh] flex items-center justify-center bg-mesh-pattern relative overflow-hidden p-4 py-16">
-                <div className="liquid-glass max-w-md w-full rounded-3xl p-8 sm:p-10 relative z-10 space-y-6">
+                <div className="liquid-glass border-t-4 border-t-[#c8a24b] max-w-md w-full rounded-2xl p-8 sm:p-10 relative z-10 space-y-6">
                     <div className="text-center">
-                        <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight mb-1">Select Panel</h2>
+                        <h2 className="font-institutional text-2xl font-bold text-[#0f2336] tracking-tight mb-1">Select Panel</h2>
                         <p className="text-slate-500 text-xs">
                             You coordinate multiple panels for this programme in <strong className="text-slate-800">{selectedSession?.name}</strong>. Choose one to monitor:
                         </p>
@@ -405,27 +406,27 @@ const RoleSelection = () => {
     // Step 2: Role Selection View
     return (
         <div className="min-h-[100dvh] flex items-center justify-center bg-mesh-pattern relative overflow-hidden p-4 py-16">
-            <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gradient-to-b from-blue-500/10 to-transparent rounded-full blur-3xl pointer-events-none" />
+            <div className="absolute top-1/4 left-1/2 -translate-x-1/2 w-[600px] h-[400px] bg-gradient-to-b from-[#c8a24b]/10 to-transparent rounded-full blur-3xl pointer-events-none" />
 
-            <div className="liquid-glass max-w-md w-full rounded-3xl p-8 sm:p-10 relative z-10 space-y-6">
+            <div className="liquid-glass border-t-4 border-t-[#c8a24b] max-w-md w-full rounded-2xl p-8 sm:p-10 relative z-10 space-y-6">
                 {/* Active Session Ribbon */}
-                <div className="p-3.5 rounded-2xl bg-slate-100/70 border border-slate-200/80 flex items-center justify-between">
+                <div className="p-3.5 rounded-xl bg-[#faf8f3] border border-[#e5dfd3] flex items-center justify-between">
                     <div>
-                        <div className="text-[10px] text-slate-400 font-bold uppercase tracking-wider">Active Academic Session</div>
-                        <div className="text-sm font-extrabold text-slate-900 tracking-tight">{selectedSession?.name}</div>
+                        <div className="text-[10px] text-[#9e7622] font-bold uppercase tracking-wider">Active Academic Session</div>
+                        <div className="text-sm font-bold text-[#0f2336] tracking-tight">{selectedSession?.name}</div>
                     </div>
                     <button
                         onClick={() => setStep('session')}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-slate-700 hover:text-slate-900 bg-white px-3 py-1.5 rounded-xl border border-slate-200 transition shadow-xs active:scale-95"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0f2336] hover:bg-[#0f2336] hover:text-[#f0cf7b] bg-white px-3 py-1.5 rounded-lg border border-[#dcd5c6] transition shadow-xs active:scale-95"
                     >
-                        <RefreshIcon className="w-3.5 h-3.5 text-slate-400" />
+                        <RefreshIcon className="w-3.5 h-3.5" />
                         <span>Switch</span>
                     </button>
                 </div>
 
                 <div className="text-center">
-                    <h2 className="text-2xl font-extrabold text-slate-900 tracking-tight">Select Role & Programme</h2>
-                    <p className="text-slate-500 text-xs mt-1">Choose the designated faculty profile for this academic term:</p>
+                    <h2 className="font-institutional text-2xl font-bold text-[#0f2336] tracking-tight">Select Role &amp; Programme</h2>
+                    <p className="text-[#5b6878] text-xs mt-1">Choose the designated faculty profile for this academic term:</p>
                 </div>
 
                 <div className="space-y-3">

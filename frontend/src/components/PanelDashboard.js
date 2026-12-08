@@ -4,9 +4,11 @@ import Navbar from './Navbar';
 import PanelAssignedTeams from './panel/PanelAssignedTeams';
 import PanelReviewSchedules from './panel/PanelReviewSchedules';
 import PanelMarking from './panel/PanelMarking';
+import { useSidebar } from '../context/SidebarContext';
 const SERVER_API_KEY= process.env.REACT_APP_SERVER_API_KEY ||"http://localhost:3626";
 const PanelDashboard = () => {
     const location = useLocation();
+    const { isSidebarOpen, sidebarWidth, isDesktop, isResizing } = useSidebar();
     const [user, setUser] = useState(null);
     const [teamFormationOpen, setTeamFormationOpen] = useState(true);
     const [guideSelectionStart, setGuideSelectionStart] = useState(null);
@@ -61,16 +63,20 @@ const PanelDashboard = () => {
 
     // Check if we are at the base /panel-dashboard path
     const isBasePanelDashboard = location.pathname === '/panel-dashboard' || location.pathname === '/panel-dashboard/';
+    const mainStyle = {
+        paddingLeft: isDesktop && isSidebarOpen ? `${sidebarWidth}px` : '0px',
+        transition: isResizing ? 'none' : 'padding-left 240ms cubic-bezier(0.16, 1, 0.3, 1)'
+    };
 
     return (
-        <div className="min-h-screen bg-slate-50">
+        <div className="min-h-screen bg-[#faf8f3]">
             <Navbar user={user} onLogout={handleLogout} />
-            <main className="lg:pl-72 p-4 sm:p-6 lg:p-8">
-                <div className="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-                    <div className="px-4 py-6 sm:px-0">
+            <main style={mainStyle} className="min-h-[calc(100vh-4rem)]">
+                <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+                    <div>
                     {isBasePanelDashboard && (
-                        <div className="bg-white p-6 rounded-lg shadow mb-6">
-                            <h2 className="text-xl font-semibold mb-4">Panel Member Dashboard</h2>
+                        <div className="au-card-accent p-6 sm:p-8 mb-6">
+                            <h2 className="font-institutional text-2xl font-bold text-[#0f2336] mb-4">Panel Member Dashboard</h2>
                             {loadingRules ? (
                                 <div className="mb-4 text-blue-700">Loading rules...</div>
                             ) : rulesError ? (

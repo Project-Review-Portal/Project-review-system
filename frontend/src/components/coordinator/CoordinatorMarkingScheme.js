@@ -182,29 +182,32 @@ const CoordinatorMarkingScheme = () => {
                 </div>
             ) : (
                 <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
-                    {/* Evaluator Type tabs */}
-                    <div className="px-5 pt-4 border-b border-gray-100 bg-white">
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Marking Scheme Target</label>
-                        <div className="flex gap-2">
+                    {/* Vertical Sub-section 01: Evaluator Type */}
+                    <div className="p-5 border-b border-[#e5dfd3] bg-[#faf8f3]">
+                        <div className="flex items-center gap-2 mb-3">
+                            <span className="w-6 h-6 rounded bg-[#0f2336] text-[#f0cf7b] font-mono text-[11px] font-bold flex items-center justify-center">01</span>
+                            <label className="text-xs font-bold text-[#0f2336] uppercase tracking-wider">Marking Scheme Target</label>
+                        </div>
+                        <div className="flex flex-col sm:flex-row gap-2.5 max-w-xl">
                             <button
                                 onClick={() => setEvaluatorType('panel')}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all border ${
+                                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all border ${
                                     evaluatorType === 'panel'
-                                        ? 'bg-indigo-50 border-indigo-500 text-indigo-700 shadow-sm'
-                                        : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                                        ? 'bg-[#0f2336] border-[#0f2336] text-[#f0cf7b] shadow-sm'
+                                        : 'bg-white border-[#ddd5c5] text-[#5b6878] hover:text-[#0f2336]'
                                 }`}
                             >
                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
                                 </svg>
-                                Panel & Coordinator Scheme
+                                Panel &amp; Coordinator Scheme
                             </button>
                             <button
                                 onClick={() => setEvaluatorType('guide')}
-                                className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-semibold transition-all border ${
+                                className={`flex items-center gap-2 px-4 py-2.5 rounded-lg text-sm font-semibold transition-all border ${
                                     evaluatorType === 'guide'
-                                        ? 'bg-emerald-50 border-emerald-500 text-emerald-700 shadow-sm'
-                                        : 'bg-white border-gray-200 text-gray-600 hover:bg-gray-50'
+                                        ? 'bg-[#0f2336] border-[#0f2336] text-[#f0cf7b] shadow-sm'
+                                        : 'bg-white border-[#ddd5c5] text-[#5b6878] hover:text-[#0f2336]'
                                 }`}
                             >
                                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -215,18 +218,21 @@ const CoordinatorMarkingScheme = () => {
                         </div>
                     </div>
 
-                    {/* Slot type tabs */}
-                    <div className="px-5 pt-4 border-b border-gray-100">
-                        <label className="block text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Review / Viva</label>
-                        <div className="flex gap-1 flex-wrap">
+                    {/* Vertical Sub-section 02: Slot type selector */}
+                    <div className="p-5 border-b border-[#e5dfd3] bg-white">
+                        <div className="flex items-center gap-2 mb-3">
+                            <span className="w-6 h-6 rounded bg-[#0f2336] text-[#f0cf7b] font-mono text-[11px] font-bold flex items-center justify-center">02</span>
+                            <label className="text-xs font-bold text-[#0f2336] uppercase tracking-wider">Review / Viva Stage</label>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2">
                             {slotTypes.map(st => (
                                 <button
                                     key={st}
                                     onClick={() => setActiveSlot(st)}
-                                    className={`px-4 py-1.5 rounded-t-md text-sm font-semibold transition-colors border-b-2 ${
+                                    className={`px-4 py-2.5 rounded-lg text-sm font-semibold transition-all border text-left ${
                                         activeSlot === st
-                                            ? 'text-indigo-600 border-indigo-600 bg-indigo-50/50'
-                                            : 'text-gray-500 border-transparent hover:text-gray-700'
+                                            ? 'bg-[#fdf8ea] text-[#0f2336] border-[#c8a24b] border-l-4 shadow-xs'
+                                            : 'bg-[#faf8f3] text-[#5b6878] border-[#e5dfd3] hover:text-[#0f2336]'
                                     }`}
                                 >
                                     {formatSlotLabel(st)}
@@ -235,7 +241,7 @@ const CoordinatorMarkingScheme = () => {
                         </div>
                     </div>
 
-                    {/* Components editor */}
+                    {/* Vertical Sub-section 03: Components editor */}
                     <div className="p-5">
                         {schemeLoading ? (
                             <div className="flex items-center justify-center py-8">

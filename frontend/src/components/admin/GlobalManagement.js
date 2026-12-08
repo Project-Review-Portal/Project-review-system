@@ -1,20 +1,27 @@
-import React, { useState } from 'react';
-import { useNavigate, useParams } from 'react-router-dom';
+import React, { useEffect } from 'react';
+import { useLocation, useNavigate, useParams } from 'react-router-dom';
 import UserManagement from './UserManagement';
 import ProgrammeManagement from './ProgrammeManagement';
-
-const TABS = [
-    { key: 'faculty', label: '👥 Faculty & Designation Limits' },
-    { key: 'programmes', label: '🎓 Programs Offered' },
-];
+import { CalendarIcon } from '../ui/Icons';
 
 const GlobalManagement = () => {
-    const [activeTab, setActiveTab] = useState('faculty');
     const { sessionId } = useParams();
+    const location = useLocation();
     const navigate = useNavigate();
+
+    const searchParams = new URLSearchParams(location.search);
+    const activeSection = searchParams.get('section');
 
     const storedSessionId = sessionId || localStorage.getItem('selectedSessionId');
     const storedSessionName = localStorage.getItem('selectedSessionName');
+
+    useEffect(() => {
+        if (!activeSection) return;
+        const target = document.getElementById(`global-${activeSection}`);
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+    }, [activeSection]);
 
     const handleBack = () => {
         if (storedSessionId) {
@@ -25,47 +32,75 @@ const GlobalManagement = () => {
     };
 
     return (
-        <div className="max-w-6xl mx-auto py-6 px-4">
-            <div className="mb-6 flex items-center justify-between">
-                <button
-                    onClick={handleBack}
-                    className="inline-flex items-center text-sm font-medium text-indigo-600 hover:text-indigo-800 bg-white px-3 py-1.5 rounded-md border shadow-sm transition"
+        <div className="max-w-6xl mx-auto space-y-6 pb-12">
+            {/* Institutional Header */}
+            <div className="au-card-accent p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <div className="flex items-center gap-3 mb-2">
+                        <button
+                            onClick={handleBack}
+                            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#0f2336] hover:text-[#9e7622] bg-[#faf8f3] px-3 py-1.5 rounded-lg border border-[#dfd8c8] transition"
+                        >
+                            <span>← Back to Session Programmes</span>
+                        </button>
+                        {storedSessionName && (
+                            <span className="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-semibold rounded-full bg-[#fdf8ea] text-[#8a6116] border border-[#e7ce93]">
+                                <CalendarIcon className="w-3.5 h-3.5 text-[#9e7622]" />
+                                <span>{storedSessionName}</span>
+                            </span>
+                        )}
+                    </div>
+                    <h1 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336]">
+                        Global Management
+                    </h1>
+                    <p className="text-sm text-[#5b6878] mt-1">
+                        Manage faculty directories, designation supervision limits, and academic programmes for this session.
+                    </p>
+                </div>
+            </div>
+
+            {/* Vertical Top-to-Down Sub-Sections */}
+            <div className="space-y-6">
+                <section
+                    id="global-faculty"
+                    className={`au-card overflow-hidden scroll-mt-20 ${
+                        activeSection === 'faculty' ? 'border-l-4 border-l-[#c8a24b] ring-1 ring-[#c8a24b]/30' : ''
+                    }`}
                 >
-                    ← Back to Session Programmes
-                </button>
-                {storedSessionName && (
-                    <span className="px-3 py-1 text-xs font-semibold rounded-full bg-purple-100 text-purple-800 border border-purple-200">
-                        🗓️ {storedSessionName}
-                    </span>
-                )}
-            </div>
+                    <div className="px-6 py-4 bg-[#faf8f3] border-b border-[#e5dfd3] flex items-center gap-3">
+                        <span className="w-7 h-7 rounded-md bg-[#0f2336] text-[#f0cf7b] font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">
+                            01
+                        </span>
+                        <div>
+                            <h2 className="text-base font-bold text-[#0f2336]">Faculty &amp; Designation Limits</h2>
+                            <p className="text-xs text-[#5b6878]">Register faculty members and configure supervision quotas per designation.</p>
+                        </div>
+                    </div>
+                    <div className="p-4 sm:p-6 bg-white">
+                        <UserManagement globalOnly />
+                    </div>
+                </section>
 
-            <div className="mb-6">
-                <h2 className="text-2xl font-bold text-gray-800 mb-1">
-                    Global Management {storedSessionName ? `(${storedSessionName})` : ''}
-                </h2>
-                <p className="text-gray-500 text-sm">Manage faculty lists, designation limits, and programs offered for this session.</p>
+                <section
+                    id="global-programmes"
+                    className={`au-card overflow-hidden scroll-mt-20 ${
+                        activeSection === 'programmes' ? 'border-l-4 border-l-[#c8a24b] ring-1 ring-[#c8a24b]/30' : ''
+                    }`}
+                >
+                    <div className="px-6 py-4 bg-[#faf8f3] border-b border-[#e5dfd3] flex items-center gap-3">
+                        <span className="w-7 h-7 rounded-md bg-[#0f2336] text-[#f0cf7b] font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">
+                            02
+                        </span>
+                        <div>
+                            <h2 className="text-base font-bold text-[#0f2336]">Programs Offered</h2>
+                            <p className="text-xs text-[#5b6878]">Create, import, pause, or maintain degree programmes for this term.</p>
+                        </div>
+                    </div>
+                    <div className="p-4 sm:p-6 bg-white">
+                        <ProgrammeManagement />
+                    </div>
+                </section>
             </div>
-
-            {/* Tab Bar */}
-            <div className="flex gap-2 mb-6 border-b border-gray-200">
-                {TABS.map(tab => (
-                    <button
-                        key={tab.key}
-                        onClick={() => setActiveTab(tab.key)}
-                        className={`px-5 py-2 text-sm font-medium rounded-t-md border-b-2 transition-colors ${
-                            activeTab === tab.key
-                                ? 'border-indigo-600 text-indigo-700 bg-indigo-50'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                        }`}
-                    >
-                        {tab.label}
-                    </button>
-                ))}
-            </div>
-
-            {activeTab === 'faculty' && <UserManagement globalOnly />}
-            {activeTab === 'programmes' && <ProgrammeManagement />}
         </div>
     );
 };

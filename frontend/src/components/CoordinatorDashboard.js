@@ -13,6 +13,7 @@ import MaterialsTab from './coordinator/materials/MaterialsTab';
 import CoordinatorMarkingScheme from './coordinator/CoordinatorMarkingScheme';
 import CoordinatorRegistration from './coordinator/CoordinatorRegistration';
 import CoordinatorProjectAttendance from './coordinator/CoordinatorProjectAttendance';
+import { useSidebar } from '../context/SidebarContext';
 
 const SERVER_API_KEY= process.env.REACT_APP_SERVER_API_KEY ||"http://localhost:3626";
 const CoordinatorRulesDashboard = () => {
@@ -190,6 +191,7 @@ const CoordinatorDashboard = () => {
     const user = JSON.parse(localStorage.getItem('user'));
     const location = useLocation();
     const navigate = useNavigate();
+    const { isSidebarOpen, sidebarWidth, isDesktop, isResizing } = useSidebar();
 
     useEffect(() => {
         if (location.pathname === '/coordinator-dashboard') {
@@ -226,11 +228,16 @@ const CoordinatorDashboard = () => {
     }
 
     const currentRole = user?.role === 'assistant coordinator' ? 'assistant coordinator' : 'coordinator';
+    const mainStyle = {
+        paddingLeft: isDesktop && isSidebarOpen ? `${sidebarWidth}px` : '0px',
+        transition: isResizing ? 'none' : 'padding-left 240ms cubic-bezier(0.16, 1, 0.3, 1)'
+    };
 
     return (
-        <div className="min-h-screen bg-slate-50">
+        <div className="min-h-screen bg-[#faf8f3]">
             <Navbar user={{ ...user, role: currentRole }} onLogout={handleLogout} />
-            <main className="lg:pl-72 p-4 sm:p-6 lg:p-8">
+            <main style={mainStyle} className="min-h-[calc(100vh-4rem)]">
+                <div className="p-4 sm:p-6 lg:p-8">
                 <Routes>
                     <Route path="dashboard" element={<CoordinatorRulesDashboard />} />
                     {/* Show the new live editor on the existing letter-generation route */}
@@ -249,6 +256,7 @@ const CoordinatorDashboard = () => {
                     <Route path="marking-scheme" element={<CoordinatorMarkingScheme />} />
                     <Route path="*" element={<Navigate to="dashboard" replace />} />
                 </Routes>
+                </div>
             </main>
         </div>
     );

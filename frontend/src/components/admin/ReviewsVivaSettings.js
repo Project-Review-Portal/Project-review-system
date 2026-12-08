@@ -80,48 +80,45 @@ const ReviewsVivaSettings = ({ programme }) => {
 
     if (loading) {
         return (
-            <div className="flex justify-center items-center py-12">
-                <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600"></div>
-                <span className="ml-3 text-gray-600">Loading settings...</span>
+            <div className="flex justify-center items-center py-8">
+                <div className="animate-spin rounded-full h-6 w-6 border-2 border-[#0f2336] border-t-transparent"></div>
+                <span className="ml-3 text-xs font-semibold text-[#5b6878]">Loading review &amp; viva settings...</span>
             </div>
         );
     }
 
     return (
-        <div className="bg-white rounded-lg shadow p-6 max-w-xl">
-            <h2 className="text-xl font-semibold text-gray-800 mb-1">Reviews / Viva Settings</h2>
-            {programme && <p className="text-sm text-indigo-600 font-semibold mb-3">Active Programme: {programme}</p>}
-            <p className="text-sm text-gray-500 mb-6">
-                Configure how many reviews are required and whether a Viva is included for {programme || 'this programme'}. All scheduling,
-                attendance, and marking logic will use these settings automatically.
+        <div className="max-w-xl">
+            <p className="text-xs text-[#5b6878] mb-5 leading-relaxed">
+                Configure how many reviews are required and whether Review 0 / Viva are included for <strong className="text-[#0f2336]">{programme || 'this programme'}</strong>. Scheduling, attendance, and marking use these rules automatically.
             </p>
-
-
 
             {/* Number of Reviews */}
             <div className="mb-6">
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-xs font-bold uppercase tracking-wider text-[#5b6878] mb-2">
                     Number of Reviews
                 </label>
                 <div className="flex items-center space-x-4">
                     <button
+                        type="button"
                         onClick={() => setNumReviews(prev => Math.max(1, prev - 1))}
-                        className="w-9 h-9 rounded-full border border-gray-300 text-gray-700 hover:bg-gray-100 text-lg font-bold flex items-center justify-center"
+                        className="w-9 h-9 rounded-lg border border-[#d7d0c3] text-[#0f2336] hover:bg-[#faf8f3] text-lg font-bold flex items-center justify-center transition"
                         disabled={numReviews <= 1}
                     >
                         −
                     </button>
-                    <span className="text-3xl font-bold text-indigo-600 w-10 text-center">
+                    <span className="text-3xl font-bold font-mono text-[#0f2336] w-10 text-center tabular-nums">
                         {numReviews}
                     </span>
                     <button
+                        type="button"
                         onClick={() => setNumReviews(prev => Math.min(10, prev + 1))}
-                        className="w-9 h-9 rounded-full border border-gray-300 text-gray-700 hover:bg-gray-100 text-lg font-bold flex items-center justify-center"
+                        className="w-9 h-9 rounded-lg border border-[#d7d0c3] text-[#0f2336] hover:bg-[#faf8f3] text-lg font-bold flex items-center justify-center transition"
                         disabled={numReviews >= 10}
                     >
                         +
                     </button>
-                    <span className="text-sm text-gray-500 ml-2">
+                    <span className="text-xs text-[#5b6878] ml-2">
                         (min 1, max 10)
                     </span>
                 </div>
@@ -131,23 +128,23 @@ const ReviewsVivaSettings = ({ programme }) => {
                     max="10"
                     value={numReviews}
                     onChange={e => setNumReviews(parseInt(e.target.value, 10))}
-                    className="mt-3 w-full accent-indigo-600"
+                    className="mt-3 w-full accent-[#0f2336]"
                 />
             </div>
 
             {/* Review 0 Required Toggle */}
-            <div className="mb-6 flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
+            <div className="mb-4 flex items-center justify-between p-4 bg-[#faf8f3] rounded-xl border border-[#e5dfd3]">
                 <div>
-                    <p className="text-sm font-medium text-gray-700">Review 0 Required</p>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                        When enabled, Review 0 is included for initial title/scope review.
+                    <p className="text-sm font-bold text-[#0f2336]">Review 0 Required</p>
+                    <p className="text-xs text-[#5b6878] mt-0.5">
+                        Include Review 0 for initial title and scope validation.
                     </p>
                 </div>
                 <button
                     type="button"
                     onClick={() => setReview0Required(prev => !prev)}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                        review0Required ? 'bg-indigo-600' : 'bg-gray-300'
+                        review0Required ? 'bg-[#0f2336]' : 'bg-[#d4cec2]'
                     }`}
                 >
                     <span
@@ -159,17 +156,18 @@ const ReviewsVivaSettings = ({ programme }) => {
             </div>
 
             {/* Viva Required Toggle */}
-            <div className="mb-6 flex items-center justify-between p-4 bg-gray-50 rounded-lg border border-gray-200">
+            <div className="mb-6 flex items-center justify-between p-4 bg-[#faf8f3] rounded-xl border border-[#e5dfd3]">
                 <div>
-                    <p className="text-sm font-medium text-gray-700">Viva Required</p>
-                    <p className="text-xs text-gray-500 mt-0.5">
-                        When enabled, a Viva slot is added after all reviews.
+                    <p className="text-sm font-bold text-[#0f2336]">Viva Required</p>
+                    <p className="text-xs text-[#5b6878] mt-0.5">
+                        Include a final Viva evaluation slot after all project reviews.
                     </p>
                 </div>
                 <button
+                    type="button"
                     onClick={() => setVivaRequired(prev => !prev)}
                     className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none ${
-                        vivaRequired ? 'bg-indigo-600' : 'bg-gray-300'
+                        vivaRequired ? 'bg-[#0f2336]' : 'bg-[#d4cec2]'
                     }`}
                 >
                     <span
@@ -182,17 +180,17 @@ const ReviewsVivaSettings = ({ programme }) => {
 
             {/* Preview */}
             <div className="mb-6">
-                <p className="text-sm font-medium text-gray-700 mb-2">Preview — Active Slot Types:</p>
+                <p className="text-xs font-bold uppercase tracking-wider text-[#5b6878] mb-2">Active Review Stages</p>
                 <div className="flex flex-wrap gap-2">
                     {previewSlots.map((slot, idx) => (
                         <span
                             key={idx}
-                            className={`px-3 py-1 rounded-full text-xs font-semibold ${
+                            className={`px-3 py-1 rounded-full text-xs font-semibold border ${
                                 slot === 'Viva'
-                                    ? 'bg-purple-100 text-purple-700'
+                                    ? 'bg-[#0f2336] text-[#f0cf7b] border-[#0f2336]'
                                     : slot === 'Review 0'
-                                    ? 'bg-amber-100 text-amber-800'
-                                    : 'bg-indigo-100 text-indigo-700'
+                                    ? 'bg-[#fdf8ea] text-[#8a6116] border-[#e7ce93]'
+                                    : 'bg-[#faf8f3] text-[#0f2336] border-[#dcd5c6]'
                             }`}
                         >
                             {slot}
@@ -203,11 +201,12 @@ const ReviewsVivaSettings = ({ programme }) => {
 
             {/* Save Button */}
             <button
+                type="button"
                 onClick={handleSave}
                 disabled={saving}
-                className="w-full bg-indigo-600 text-white py-2 px-4 rounded-md hover:bg-indigo-700 font-medium text-sm disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
+                className="inline-flex justify-center py-2.5 px-6 rounded-lg text-xs font-bold uppercase tracking-wider text-white bg-[#0f2336] hover:bg-[#18334d] active:scale-[0.98] transition shadow-sm disabled:opacity-50"
             >
-                {saving ? 'Saving...' : 'Save Settings'}
+                {saving ? 'Saving...' : 'Save Review & Viva Settings'}
             </button>
         </div>
     );

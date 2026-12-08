@@ -139,48 +139,48 @@ const CoordinatorProjectAttendance = () => {
     return (
         <div className="max-w-7xl mx-auto space-y-6 pb-20">
             {/* Header Section (Hero Architecture) */}
-            <div className="liquid-glass rounded-3xl p-6 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+            <div className="au-card-accent p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
                 <div className="space-y-1.5 z-10">
                     <div className="flex items-center gap-3 flex-wrap">
-                        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                        <h1 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336] tracking-tight">
                             Project Attendance Management
                         </h1>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-white shadow-xs">
-                            <ShieldCheckIcon className="w-3.5 h-3.5 text-blue-400" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#0f2336] text-[#f0cf7b] shadow-xs">
+                            <ShieldCheckIcon className="w-3.5 h-3.5 text-[#c8a24b]" />
                             <span>{programme || 'B.E. CSE'}</span>
                         </span>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
+                    <p className="text-xs sm:text-sm text-[#5b6878] max-w-2xl leading-relaxed">
                         Establish mandatory attendance benchmarks for this academic term. Faculty guides record student hours dynamically against this baseline.
                     </p>
                 </div>
 
-                <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-4 sm:text-right shadow-xs min-w-[210px] z-10">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">Active Session</span>
-                    <span className="text-sm font-extrabold text-slate-900 block mt-0.5">{sessionName}</span>
+                <div className="bg-[#faf8f3] border border-[#e5dfd3] rounded-xl p-4 sm:text-right shadow-xs min-w-[210px] z-10">
+                    <span className="text-[10px] font-bold text-[#9e7622] uppercase tracking-widest block">Active Session</span>
+                    <span className="text-sm font-bold text-[#0f2336] block mt-0.5">{sessionName}</span>
                 </div>
             </div>
 
             {/* Total Attendance Hours Config Card (SpotlightCard) */}
-            <SpotlightCard className="p-6 sm:p-9 bg-white/90">
+            <SpotlightCard className="p-6 sm:p-8 bg-white">
                 <div className="flex flex-col md:flex-row md:items-start justify-between gap-4">
                     <div>
                         <div className="flex items-center gap-2.5">
-                            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-600 flex items-center justify-center">
+                            <div className="w-8 h-8 rounded-lg bg-[#fdf8ea] border border-[#e7ce93] text-[#9e7622] flex items-center justify-center">
                                 <ClockIcon className="w-4 h-4" />
                             </div>
-                            <h2 className="text-lg font-extrabold text-slate-900 tracking-tight">
+                            <h2 className="text-lg font-bold text-[#0f2336] tracking-tight">
                                 Mandatory Project Attendance Benchmark
                             </h2>
                         </div>
-                        <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-xl leading-relaxed">
+                        <p className="text-xs sm:text-sm text-[#5b6878] mt-1 max-w-xl leading-relaxed">
                             Specify total required hours (e.g. 30, 35, 40, 45h). Guide records recalculate real-time percentages instantaneously.
                         </p>
                     </div>
 
-                    <div className="px-5 py-3 rounded-2xl bg-blue-50/80 border border-blue-200/70 text-center sm:text-right shadow-xs">
-                        <span className="text-[10px] font-bold text-blue-600 uppercase tracking-wider block">Current Benchmark</span>
-                        <span className="text-2xl font-black text-blue-900 mt-0.5 block font-mono tabular-nums">
+                    <div className="px-5 py-3 rounded-xl bg-[#fdf8ea] border border-[#e7ce93] text-center sm:text-right shadow-xs">
+                        <span className="text-[10px] font-bold text-[#8a6116] uppercase tracking-wider block">Current Benchmark</span>
+                        <span className="text-2xl font-black text-[#0f2336] mt-0.5 block font-mono tabular-nums">
                             {configuredHours > 0 ? `${configuredHours} hrs` : 'Not Set'}
                         </span>
                     </div>

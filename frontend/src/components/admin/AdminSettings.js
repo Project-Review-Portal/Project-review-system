@@ -1,83 +1,101 @@
-import React, { useState } from 'react';
+import React, { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import MaxTeamSizeSettings from './MaxTeamSizeSettings';
 import GuideSelectionSettings from './GuideSelectionSettings';
 import ReviewsVivaSettings from './ReviewsVivaSettings';
+import { ShieldCheckIcon } from '../ui/Icons';
 
 const AdminSettings = ({ programme = 'B.E. CSE' }) => {
-    const [activeTab, setActiveTab] = useState('guide-selection');
+    const location = useLocation();
+    const searchParams = new URLSearchParams(location.search);
+    const activeSection = searchParams.get('section');
 
-    const renderTabContent = () => {
-        switch (activeTab) {
-            case 'guide-selection':
-                return <GuideSelectionSettings programme={programme} />;
-            case 'team-size':
-                return <MaxTeamSizeSettings programme={programme} />;
-            case 'reviews':
-                return <ReviewsVivaSettings programme={programme} />;
-            default:
-                return <MaxTeamSizeSettings programme={programme} />;
+    useEffect(() => {
+        if (!activeSection) return;
+        const target = document.getElementById(`admin-settings-${activeSection}`);
+        if (target) {
+            target.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
-    };
+    }, [activeSection]);
+
+    const subSections = [
+        {
+            id: 'guide-selection',
+            step: '01',
+            title: 'Guide Selection Request Settings',
+            description: 'Configure registration open and closing timestamps for team guide requests.',
+            component: <GuideSelectionSettings programme={programme} />,
+        },
+        {
+            id: 'team-size',
+            step: '02',
+            title: 'Team Size Limits',
+            description: 'Establish maximum student membership permitted per project team.',
+            component: <MaxTeamSizeSettings programme={programme} />,
+        },
+        {
+            id: 'reviews',
+            step: '03',
+            title: 'Reviews & Viva Configuration',
+            description: 'Define review counts, Review 0 eligibility, and final Viva evaluation gates.',
+            component: <ReviewsVivaSettings programme={programme} />,
+        },
+    ];
 
     return (
-        <div className="bg-white rounded-xl shadow-lg border border-gray-100 overflow-hidden">
-            {/* Header section with rich gradient */}
-            <div className="bg-gradient-to-r from-indigo-600 to-purple-600 px-6 py-6 text-white flex flex-col md:flex-row justify-between items-center">
+        <div className="max-w-5xl mx-auto space-y-6 pb-12">
+            {/* Institutional Page Header */}
+            <div className="au-card-accent p-6 sm:p-8 flex flex-col md:flex-row justify-between md:items-center gap-4">
                 <div>
-                    <h1 className="text-3xl font-extrabold tracking-tight">Admin Settings</h1>
-                    <p className="text-indigo-100 text-sm mt-1">
-                        Programme-specific configurations
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9e7622] block mb-1">
+                        Programme Administration
+                    </span>
+                    <h1 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336]">
+                        Admin Settings
+                    </h1>
+                    <p className="text-sm text-[#5b6878] mt-1">
+                        Programme-specific academic configurations arranged sequentially from top to bottom.
                     </p>
                 </div>
                 {programme && (
-                    <div className="mt-3 md:mt-0 bg-white/20 backdrop-blur-md px-4 py-1.5 rounded-full border border-white/30 text-white font-semibold text-sm">
-                        Editing Settings for: <span className="underline decoration-indigo-300 font-bold">{programme}</span>
+                    <div className="inline-flex items-center gap-2 bg-[#fdf8ea] border border-[#e7ce93] px-4 py-2 rounded-lg text-[#8a6116] font-semibold text-xs sm:text-sm self-start md:self-auto">
+                        <ShieldCheckIcon className="w-4 h-4 text-[#9e7622]" />
+                        <span>Active Programme: <strong className="text-[#0f2336]">{programme}</strong></span>
                     </div>
                 )}
             </div>
 
-            {/* Tab navigation */}
-            <div className="border-b border-gray-200 bg-gray-50 px-6">
-                <nav className="flex -mb-px space-x-8" aria-label="Tabs">
-                    <button
-                        id="tab-guide-selection"
-                        onClick={() => setActiveTab('guide-selection')}
-                        className={`py-4 px-1 border-b-2 font-medium text-sm transition-all duration-200 whitespace-nowrap ${
-                            activeTab === 'guide-selection'
-                                ? 'border-indigo-600 text-indigo-600 font-bold'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        }`}
-                    >
-                        Guide Settings
-                    </button>
-                    <button
-                        id="tab-team-size"
-                        onClick={() => setActiveTab('team-size')}
-                        className={`py-4 px-1 border-b-2 font-medium text-sm transition-all duration-200 whitespace-nowrap ${
-                            activeTab === 'team-size'
-                                ? 'border-indigo-600 text-indigo-600 font-bold'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        }`}
-                    >
-                        Team Size
-                    </button>
-                    <button
-                        id="tab-reviews"
-                        onClick={() => setActiveTab('reviews')}
-                        className={`py-4 px-1 border-b-2 font-medium text-sm transition-all duration-200 whitespace-nowrap ${
-                            activeTab === 'reviews'
-                                ? 'border-indigo-600 text-indigo-600 font-bold'
-                                : 'border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300'
-                        }`}
-                    >
-                        Review Settings
-                    </button>
-                </nav>
-            </div>
-
-            {/* Tab Content */}
-            <div className="p-6 bg-white">
-                {renderTabContent()}
+            {/* Vertical Top-to-Down Sub-Sections */}
+            <div className="space-y-6">
+                {subSections.map((sec) => {
+                    const isHighlighted = activeSection === sec.id;
+                    return (
+                        <section
+                            key={sec.id}
+                            id={`admin-settings-${sec.id}`}
+                            className={`au-card overflow-hidden transition-all scroll-mt-20 ${
+                                isHighlighted ? 'border-l-4 border-l-[#c8a24b] ring-1 ring-[#c8a24b]/30' : ''
+                            }`}
+                        >
+                            <div className="px-6 py-4 bg-[#faf8f3] border-b border-[#e5dfd3] flex items-center justify-between gap-4">
+                                <div className="flex items-center gap-3">
+                                    <span className="w-7 h-7 rounded-md bg-[#0f2336] text-[#f0cf7b] font-mono text-xs font-bold flex items-center justify-center flex-shrink-0">
+                                        {sec.step}
+                                    </span>
+                                    <div>
+                                        <h2 className="text-base font-bold text-[#0f2336] tracking-tight">
+                                            {sec.title}
+                                        </h2>
+                                        <p className="text-xs text-[#5b6878]">{sec.description}</p>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="p-6 bg-white">
+                                {sec.component}
+                            </div>
+                        </section>
+                    );
+                })}
             </div>
         </div>
     );

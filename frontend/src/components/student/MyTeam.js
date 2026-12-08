@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import axios from 'axios';
 import { toast } from '../../utils/toast';
+import { LockIcon, UserIcon, CheckCircleIcon } from '../ui/Icons';
 
 const SERVER_API_KEY = process.env.REACT_APP_SERVER_API_KEY || "http://localhost:3626";
 
@@ -224,59 +225,75 @@ const MyTeam = () => {
     const canLockTeam = pendingMembersOnly.length === 0;
 
     return (
-        <div className="bg-white p-6 rounded-lg shadow space-y-6">
-            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-                <h2 className="text-xl font-semibold">My Team</h2>
-                <div className="flex gap-2">
+        <div className="max-w-5xl mx-auto space-y-5 pb-12">
+            {/* Page Title + Lock Status Pill (Image 1 Layout) */}
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+                <h1 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336]">My Team</h1>
+                <div className="flex items-center gap-2 flex-wrap">
                     {team.isLocked && maxTeamSize !== 1 && (
-                        <span className="px-3 py-1 bg-red-100 text-red-800 text-xs font-bold rounded-full border border-red-200">
-                            🔒 Team Locked
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#f3f1eb] text-[#475569] text-xs font-semibold rounded-full border border-[#dcd5c6]">
+                            <LockIcon className="w-3.5 h-3.5 text-[#5b6878]" />
+                            <span>Team Locked &amp; Finalized</span>
                         </span>
                     )}
                     {maxTeamSize === 1 && (
-                        <span className="px-3 py-1 bg-blue-100 text-blue-800 text-xs font-bold rounded-full border border-blue-200">
-                            👤 Solo Team
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 bg-[#fdf8ea] text-[#8a6116] text-xs font-semibold rounded-full border border-[#e7ce93]">
+                            <UserIcon className="w-3.5 h-3.5" />
+                            <span>Solo Team</span>
                         </span>
                     )}
                     {!team.isLocked && !canLockTeam && maxTeamSize !== 1 && (
-                        <span className="px-3 py-1 bg-yellow-100 text-yellow-800 text-xs font-bold rounded-full border border-yellow-200">
+                        <span className="px-3 py-1 bg-amber-50 text-amber-800 text-xs font-semibold rounded-full border border-amber-200">
                             Has Pending Invites
                         </span>
                     )}
                     {!team.isLocked && canLockTeam && maxTeamSize !== 1 && (
-                        <span className="px-3 py-1 bg-green-100 text-green-800 text-xs font-bold rounded-full border border-green-200">
+                        <span className="px-3 py-1 bg-emerald-50 text-emerald-700 text-xs font-semibold rounded-full border border-emerald-200">
                             Ready to Lock
                         </span>
                     )}
                 </div>
             </div>
 
-            <div className="p-3 bg-blue-50 text-blue-700 rounded border border-blue-100">
-                <h3 className="font-semibold text-lg">Team Name: {team.teamName}</h3>
+            {/* Highlighted Team Details Card with Gold Left Accent (Image 1) */}
+            <div className="au-card-accent p-5 sm:p-6">
+                <span className="text-xs font-semibold text-[#5b6878] block mb-1">Team Details</span>
+                <h2 className="text-lg sm:text-xl font-bold text-[#0f2336]">Team Name: {team.teamName}</h2>
+                <div className="flex flex-wrap gap-2 mt-2.5">
+                    {team.programme && (
+                        <span className="px-2.5 py-0.5 rounded-full bg-[#faf8f3] border border-[#e5dfd3] text-xs text-[#5b6878]">
+                            Programme: <strong className="text-[#0f2336]">{team.programme}</strong>
+                        </span>
+                    )}
+                </div>
             </div>
 
+            {/* Gold Notice Banner when Locked */}
             {team.isLocked && maxTeamSize !== 1 && (
-                <div className="p-4 bg-green-50 border-l-4 border-green-500 text-green-800 rounded shadow-sm">
-                    <h4 className="font-bold flex items-center gap-2">
-                        <span>🔒 Team is Locked & Finalized</span>
-                    </h4>
-                    <p className="text-sm mt-1">This team is locked. Members and settings cannot be changed. Only an administrator can unlock or disband this team.</p>
+                <div className="p-4 rounded-xl bg-[#fdf8ea] border border-[#e7ce93] text-[#7a5914] flex items-start gap-3">
+                    <LockIcon className="w-4 h-4 text-[#9e7622] flex-shrink-0 mt-0.5" />
+                    <p className="text-xs sm:text-sm leading-relaxed">
+                        <strong className="font-bold">Team Finalized —</strong> This team is locked. Members and settings cannot be altered without administrative approval.
+                    </p>
                 </div>
             )}
 
             {maxTeamSize === 1 && (
-                <div className="p-4 bg-indigo-50 border-l-4 border-indigo-500 text-indigo-800 rounded shadow-sm">
-                    <h4 className="font-bold flex items-center gap-2">
-                        <span>👤 Solo Team Finalized</span>
-                    </h4>
-                    <p className="text-sm mt-1">Team is formed with only that student.</p>
+                <div className="p-4 rounded-xl bg-[#fdf8ea] border border-[#e7ce93] text-[#7a5914] flex items-start gap-3">
+                    <UserIcon className="w-4 h-4 text-[#9e7622] flex-shrink-0 mt-0.5" />
+                    <p className="text-xs sm:text-sm leading-relaxed">
+                        <strong className="font-bold">Solo Team Finalized —</strong> Team is formed with only that student.
+                    </p>
                 </div>
             )}
 
             {!team.isLocked && isLeader && canLockTeam && (
-                <div className="p-4 bg-blue-50 border-l-4 border-blue-500 text-blue-800 rounded shadow-sm space-y-2">
-                    <h4 className="font-bold">🔒 Finalize Team Setup</h4>
-                    <p className="text-sm">
+                <div className="p-4 rounded-xl bg-[#fdf8ea] border border-[#e7ce93] text-[#7a5914] space-y-2.5">
+                    <div className="flex items-center gap-2 font-bold text-sm">
+                        <LockIcon className="w-4 h-4 text-[#9e7622]" />
+                        <span>Finalize Team Setup</span>
+                    </div>
+                    <p className="text-xs sm:text-sm">
                         {acceptedMembersOnly.length === 0
                             ? "You don't have any accepted team members. Locking now will instantly finalize this as a Solo Project."
                             : "All invited members have accepted. You can lock and finalize this team setup. Once locked, no more members can be added or removed."
@@ -284,7 +301,7 @@ const MyTeam = () => {
                     </p>
                     <button
                         onClick={handleRequestLock}
-                        className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded text-sm font-semibold transition-colors"
+                        className="px-4 py-2 bg-[#0f2336] hover:bg-[#18334d] text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-colors shadow-xs"
                     >
                         {acceptedMembersOnly.length === 0 ? 'Lock Team Instantly' : 'Lock Team'}
                     </button>
@@ -292,34 +309,41 @@ const MyTeam = () => {
             )}
 
             {!team.isLocked && isLeader && !canLockTeam && (
-                <div className="p-4 bg-yellow-50 text-yellow-800 border-l-4 border-yellow-400 rounded text-sm space-y-1">
-                    <strong>⚠️ Lock Blocked:</strong> You have <b>{pendingMembersOnly.length} pending invitation(s)</b> out to other students.
-                    <p className="text-xs text-gray-600">You must wait for them to Accept/Decline, or click "Revoke Invite" below to clear the request before you can lock this team configuration.</p>
+                <div className="p-4 bg-amber-50 text-amber-900 border border-amber-200 rounded-xl text-sm space-y-1">
+                    <strong>Lock Blocked:</strong> You have <b>{pendingMembersOnly.length} pending invitation(s)</b> out to other students.
+                    <p className="text-xs text-[#5b6878]">You must wait for them to Accept/Decline, or revoke the invite below before you can lock this team.</p>
                 </div>
             )}
 
-            <div className="border p-4 rounded-lg space-y-3 bg-gray-50">
-                <h3 className="text-lg font-semibold text-gray-800">Team Members</h3>
-                <ul className="space-y-2">
-                    <li className="flex items-center justify-between p-2 rounded-md bg-indigo-50 border border-indigo-100">
-                        <span className="font-medium text-indigo-900">Leader: {team.teamLeader?.name} ({team.teamLeader?.username})</span>
-                        <span className="text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded font-bold">Leader</span>
+            {/* Team Members Card */}
+            <div className="au-card p-5 sm:p-6 space-y-3">
+                <h3 className="text-base font-bold text-[#0f2336]">Team Members</h3>
+                <ul className="space-y-2.5">
+                    <li className="flex items-center justify-between p-3 rounded-lg bg-[#faf8f3] border border-[#e5dfd3]">
+                        <span className="text-sm font-medium text-[#0f2336]">
+                            <span className="text-[#5b6878]">Leader:</span> {team.teamLeader?.name} <span className="font-mono text-xs text-[#5b6878]">({team.teamLeader?.username})</span>
+                        </span>
+                        <span className="text-xs bg-[#fcf3dc] text-[#8a6116] border border-[#e7ce93] px-2.5 py-0.5 rounded-full font-semibold">Team Leader</span>
                     </li>
                     {activeMembers.map(m => (
-                        <li key={m.user?._id} className="flex items-center justify-between p-2 rounded-md bg-white border border-gray-200">
-                            <span className="text-sm text-gray-700">{m.user?.name} ({m.user?.username})</span>
+                        <li key={m.user?._id} className="flex items-center justify-between p-3 rounded-lg bg-[#faf8f3] border border-[#e5dfd3]">
+                            <span className="text-sm text-[#0f2336]">
+                                <span className="text-[#5b6878]">Member:</span> {m.user?.name} <span className="font-mono text-xs text-[#5b6878]">({m.user?.username})</span>
+                            </span>
                             <div className="flex items-center space-x-3">
-                                <span className={`text-xs px-2 py-1 rounded font-semibold ${m.status === 'accepted' ? 'bg-green-100 text-green-800' :
-                                        'bg-yellow-100 text-yellow-800 shadow-sm'
-                                    }`}>
-                                    {m.status === 'pending' ? '⏳ Pending Response' : 'Accepted'}
+                                <span className={`text-xs px-2.5 py-0.5 rounded-full font-semibold border ${
+                                    m.status === 'accepted'
+                                        ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                        : 'bg-[#fdf8ea] text-[#8a6116] border-[#e7ce93]'
+                                }`}>
+                                    {m.status === 'pending' ? 'Pending Response' : 'Accepted'}
                                 </span>
 
                                 {isLeader && !team.isLocked && (
                                     <button
                                         type="button"
                                         onClick={() => handleRemoveMember(m.user?._id)}
-                                        className="text-xs text-red-600 hover:text-red-800 font-semibold focus:outline-none border border-transparent hover:border-red-200 px-1.5 py-0.5 rounded"
+                                        className="text-xs text-rose-700 hover:text-rose-900 font-semibold focus:outline-none border border-transparent hover:border-rose-200 px-2 py-0.5 rounded"
                                     >
                                         {m.status === 'pending' ? 'Revoke Invite' : 'Remove'}
                                     </button>
@@ -331,21 +355,21 @@ const MyTeam = () => {
             </div>
 
             {rejectedMembers.length > 0 && (
-                <div className="border p-4 rounded-lg space-y-3 bg-red-50/50 border-red-100">
-                    <h3 className="text-lg font-semibold text-red-800">Declined Invitations</h3>
+                <div className="au-card p-5 space-y-3 bg-rose-50/40 border-rose-200">
+                    <h3 className="text-base font-bold text-rose-900">Declined Invitations</h3>
                     <ul className="space-y-2">
                         {rejectedMembers.map(m => (
-                            <li key={m.user?._id} className="flex items-center justify-between p-2 rounded-md bg-white border border-red-200">
-                                <span className="text-sm text-gray-700">{m.user?.name} ({m.user?.username})</span>
+                            <li key={m.user?._id} className="flex items-center justify-between p-3 rounded-lg bg-white border border-rose-200">
+                                <span className="text-sm text-[#0f2336]">{m.user?.name} ({m.user?.username})</span>
                                 <div className="flex items-center space-x-3">
-                                    <span className="text-xs px-2 py-1 rounded font-semibold bg-red-100 text-red-800">
+                                    <span className="text-xs px-2.5 py-0.5 rounded-full font-semibold bg-rose-50 text-rose-700 border border-rose-200">
                                         Declined
                                     </span>
                                     {isLeader && !team.isLocked && (
                                         <button
                                             type="button"
                                             onClick={() => handleRemoveMember(m.user?._id)}
-                                            className="text-xs text-red-600 hover:text-red-800 font-semibold focus:outline-none"
+                                            className="text-xs text-rose-700 hover:text-rose-900 font-semibold focus:outline-none"
                                         >
                                             Clear
                                         </button>
@@ -358,28 +382,28 @@ const MyTeam = () => {
             )}
 
             {isLeader && !team.isLocked && activeMembers.length + 1 < maxTeamSize && (
-                <div className="border p-4 rounded-lg space-y-3">
-                    <h3 className="text-lg font-semibold text-gray-800">Invite More Members ({activeMembers.length + 1}/{maxTeamSize})</h3>
+                <div className="au-card p-5 sm:p-6 space-y-3">
+                    <h3 className="text-base font-bold text-[#0f2336]">Invite More Members ({activeMembers.length + 1}/{maxTeamSize})</h3>
                     <div className="flex space-x-2">
                         <input
                             type="text"
                             value={searchQuery}
                             onChange={(e) => setSearchQuery(e.target.value)}
                             placeholder="Search available students by roll number or name..."
-                            className="flex-1 px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-indigo-500 focus:border-indigo-500 text-sm"
+                            className="neo-input flex-1 px-3.5 py-2 rounded-lg text-sm text-[#0f2336]"
                         />
                     </div>
-                    <div className="border rounded-md p-2 max-h-40 overflow-y-auto bg-white shadow-inner">
+                    <div className="border border-[#e5dfd3] rounded-lg p-2 max-h-40 overflow-y-auto bg-[#faf8f3]">
                         {filteredStudents.length === 0 ? (
-                            <p className="text-gray-500 text-center py-2 text-sm">No students found</p>
+                            <p className="text-[#5b6878] text-center py-2 text-sm">No students found</p>
                         ) : (
                             filteredStudents.map(student => (
-                                <div key={student._id} className="flex items-center justify-between p-2 hover:bg-gray-50 rounded text-sm">
-                                    <span className="text-gray-700">{student.name} ({student.username})</span>
+                                <div key={student._id} className="flex items-center justify-between p-2 hover:bg-white rounded-md text-sm transition">
+                                    <span className="text-[#0f2336]">{student.name} <span className="font-mono text-xs text-[#5b6878]">({student.username})</span></span>
                                     <button
                                         type="button"
                                         onClick={() => handleInviteMember(student._id)}
-                                        className="px-2 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-semibold"
+                                        className="px-3 py-1 bg-[#0f2336] hover:bg-[#18334d] text-white rounded-md text-xs font-semibold transition"
                                     >
                                         Invite
                                     </button>
@@ -391,24 +415,32 @@ const MyTeam = () => {
             )}
 
             {team.guidePreference && (
-                <div className="border p-4 rounded-lg">
-                    <h3 className="text-xl font-semibold mb-3">Guide</h3>
-                    <p className="text-gray-700">
-                        Name: <span className="font-medium">{team.guidePreference.name}</span>
+                <div className="au-card p-5 sm:p-6 space-y-2">
+                    <h3 className="text-base font-bold text-[#0f2336]">Project Guide</h3>
+                    <p className="text-sm text-[#5b6878]">
+                        Guide: <strong className="text-[#0f2336]">{team.guidePreference.name}</strong>
                     </p>
-                    <p className="text-gray-700">
-                        Status: <span className={`font-medium ${team.status === 'approved' ? 'text-green-600' : team.status === 'rejected' ? 'text-red-600' : 'text-orange-600'}`}>
-                            {team.status}
+                    <div className="flex items-center gap-2 text-sm text-[#5b6878]">
+                        <span>Approval Status:</span>
+                        <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold border ${
+                            team.status === 'approved'
+                                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                                : team.status === 'rejected'
+                                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                                : 'bg-[#fdf8ea] text-[#8a6116] border-[#e7ce93]'
+                        }`}>
+                            {team.status === 'approved' && <CheckCircleIcon className="w-3.5 h-3.5" />}
+                            <span>{team.status === 'approved' ? 'Approved by Guide' : team.status}</span>
                         </span>
-                    </p>
+                    </div>
                 </div>
             )}
 
             {isLeader && !team.isLocked && (
-                <div className="pt-4 border-t flex justify-end">
+                <div className="pt-2 flex justify-end">
                     <button
                         onClick={handleDeleteTeam}
-                        className="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded text-sm font-semibold transition-colors"
+                        className="px-4 py-2 bg-rose-600 hover:bg-rose-700 text-white rounded-lg text-xs font-bold uppercase tracking-wider transition-colors"
                     >
                         Disband Team
                     </button>

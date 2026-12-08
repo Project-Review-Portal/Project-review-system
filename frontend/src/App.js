@@ -32,9 +32,11 @@ import GuideFinalReports from './components/guide/FinalReports';
 import CoordinatorLetterLiveEditorCK from './components/CoordinatorLetterLiveEditorCK';
 import ResetPassword from './components/ResetPassword';
 import { ToastContainer } from './utils/toast';
+import { SidebarProvider } from './context/SidebarContext';
 
 const App = () => {
   return (
+        <SidebarProvider>
         <Router future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
             <ToastContainer />
             <Routes>
@@ -114,6 +116,7 @@ const App = () => {
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </Router>
+        </SidebarProvider>
   );
 };
 

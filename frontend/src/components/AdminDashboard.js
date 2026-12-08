@@ -13,11 +13,13 @@ import AdminHome from './admin/AdminHome';
 import GlobalManagement from './admin/GlobalManagement';
 import ProgrammeDashboard from './admin/ProgrammeDashboard';
 import AdminSessionProgrammes from './admin/AdminSessionProgrammes';
+import { useSidebar } from '../context/SidebarContext';
 
 const AdminDashboard = () => {
     const location = useLocation();
     const navigate = useNavigate();
     const [user, setUser] = useState(null);
+    const { isSidebarOpen, sidebarWidth, isDesktop, isResizing } = useSidebar();
 
     useEffect(() => {
         const storedUser = localStorage.getItem('user');
@@ -40,18 +42,20 @@ const AdminDashboard = () => {
     // Determine if we're inside a programme context for the key reset
     const contentKey = location.pathname;
 
-    const isHome = location.pathname === '/admin-dashboard' || location.pathname === '/admin-dashboard/' || location.pathname.startsWith('/admin-dashboard/session/');
-    const showNavbar = !isHome;
-
     const programmeMatch = location.pathname.match(/\/programme\/([^/]+)/);
     const activeProgramme = programmeMatch ? decodeURIComponent(programmeMatch[1]) : null;
 
+    const mainStyle = {
+        paddingLeft: isDesktop && isSidebarOpen ? `${sidebarWidth}px` : '0px',
+        transition: isResizing ? 'none' : 'padding-left 240ms cubic-bezier(0.16, 1, 0.3, 1)'
+    };
+
     return (
-        <div className="min-h-screen bg-slate-50">
-            {showNavbar && <Navbar user={user} onLogout={handleLogout} activeProgramme={activeProgramme} />}
-            <main className={`${showNavbar ? 'lg:pl-72' : ''} p-4 sm:p-6 lg:p-8`}>
-                <div className="max-w-7xl mx-auto py-2">
-                    <div key={contentKey} className="px-4 py-2 sm:px-0">
+        <div className="min-h-screen bg-[#faf8f3]">
+            <Navbar user={user} onLogout={handleLogout} activeProgramme={activeProgramme} />
+            <main style={mainStyle} className="min-h-[calc(100vh-4rem)]">
+                <div className="max-w-7xl mx-auto p-4 sm:p-6 lg:p-8">
+                    <div key={contentKey}>
                     <Routes>
                         {/* Default home — session selection */}
                         <Route index element={<AdminHome />} />

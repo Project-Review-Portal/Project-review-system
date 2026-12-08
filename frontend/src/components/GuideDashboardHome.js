@@ -83,18 +83,18 @@ const GuideDashboardHome = () => {
     return (
         <div className="max-w-6xl mx-auto space-y-6 pb-16">
             {/* Header Hero */}
-            <div className="glass-panel rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 border border-white/80 shadow-lg">
+            <div className="au-card-accent p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6">
                 <div className="space-y-1.5">
-                    <div className="flex items-center gap-3">
-                        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                    <div className="flex items-center gap-3 flex-wrap">
+                        <h1 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336] tracking-tight">
                             Guide Cockpit
                         </h1>
-                        <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200/60 shadow-xs">
-                            <SparklesIcon className="w-3.5 h-3.5 text-blue-600" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full text-xs font-semibold bg-[#fdf8ea] text-[#8a6116] border border-[#e7ce93]">
+                            <SparklesIcon className="w-3.5 h-3.5 text-[#9e7622]" />
                             <span>Faculty Guide</span>
                         </span>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-500 max-w-2xl">
+                    <p className="text-xs sm:text-sm text-[#5b6878] max-w-2xl">
                         Oversee your assigned student project teams, verify weekly attendance hours, and prepare for upcoming review viva sessions.
                     </p>
                 </div>
@@ -102,11 +102,11 @@ const GuideDashboardHome = () => {
 
             {/* Status & Windows Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <SpotlightCard className="p-6 bg-white/80">
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <SpotlightCard className="p-6 bg-white">
+                    <div className="flex items-center justify-between pb-3 border-b border-[#e5dfd3]">
                         <div className="flex items-center gap-2">
-                            <ShieldCheckIcon className="w-4 h-4 text-blue-600" />
-                            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">Team Formation Window</span>
+                            <ShieldCheckIcon className="w-4 h-4 text-[#9e7622]" />
+                            <span className="text-xs font-bold text-[#0f2336] uppercase tracking-wider">Team Formation Window</span>
                         </div>
                         <StatusBadge 
                             type={teamFormationOpen ? 'success' : 'neutral'} 
@@ -114,18 +114,18 @@ const GuideDashboardHome = () => {
                             dot={teamFormationOpen}
                         />
                     </div>
-                    <p className="text-xs text-slate-500 mt-3 leading-relaxed">
+                    <p className="text-xs text-[#5b6878] mt-3 leading-relaxed">
                         {teamFormationOpen
                             ? 'Students can currently form groups, invite team members, and send guide supervision requests.'
                             : 'Team formation has been closed by administration. Only approved teams can proceed.'}
                     </p>
                 </SpotlightCard>
 
-                <SpotlightCard className="p-6 bg-white/80">
-                    <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+                <SpotlightCard className="p-6 bg-white">
+                    <div className="flex items-center justify-between pb-3 border-b border-[#e5dfd3]">
                         <div className="flex items-center gap-2">
-                            <CalendarIcon className="w-4 h-4 text-blue-600" />
-                            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">Guide Selection Window</span>
+                            <CalendarIcon className="w-4 h-4 text-[#9e7622]" />
+                            <span className="text-xs font-bold text-[#0f2336] uppercase tracking-wider">Guide Selection Window</span>
                         </div>
                         <StatusBadge 
                             type={guideSelectionStart ? 'info' : 'neutral'} 
@@ -133,16 +133,16 @@ const GuideDashboardHome = () => {
                             dot={!!guideSelectionStart}
                         />
                     </div>
-                    <div className="mt-3 text-xs text-slate-600 font-medium">
+                    <div className="mt-3 text-xs text-[#5b6878] font-medium">
                         {guideSelectionStart ? (
                             <div className="space-y-1">
-                                <div>Starts: <strong className="text-slate-800 font-semibold">{new Date(guideSelectionStart).toLocaleString()}</strong></div>
+                                <div>Starts: <strong className="text-[#0f2336] font-mono font-semibold">{new Date(guideSelectionStart).toLocaleString()}</strong></div>
                                 {guideSelectionEnd && (
-                                    <div>Ends: <strong className="text-slate-800 font-semibold">{new Date(guideSelectionEnd).toLocaleString()}</strong></div>
+                                    <div>Ends: <strong className="text-[#0f2336] font-mono font-semibold">{new Date(guideSelectionEnd).toLocaleString()}</strong></div>
                                 )}
                             </div>
                         ) : (
-                            <span className="text-slate-400">Selection timeline has not yet been designated by the coordinator.</span>
+                            <span className="text-[#5b6878]">Selection timeline has not yet been designated by the coordinator.</span>
                         )}
                     </div>
                 </SpotlightCard>
@@ -150,7 +150,7 @@ const GuideDashboardHome = () => {
 
             {/* Quick Action Hub */}
             <div>
-                <h2 className="text-sm font-bold text-slate-400 uppercase tracking-wider mb-4 px-1">
+                <h2 className="text-xs font-bold text-[#9e7622] uppercase tracking-[0.14em] mb-4 px-1">
                     Quick Workflows
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -160,28 +160,28 @@ const GuideDashboardHome = () => {
                             <SpotlightCard 
                                 key={action.title}
                                 onClick={() => navigate(action.path)}
-                                className="p-5 bg-white/80 cursor-pointer flex flex-col justify-between hover:border-blue-400 transition group"
+                                className="p-5 bg-white cursor-pointer flex flex-col justify-between hover:border-[#c8a24b] transition group"
                             >
                                 <div>
                                     <div className="flex items-center justify-between mb-3">
-                                        <div className="w-9 h-9 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-blue-600 group-hover:bg-blue-600 group-hover:text-white transition-colors shadow-xs">
+                                        <div className="w-9 h-9 rounded-lg bg-[#faf8f3] border border-[#e5dfd3] flex items-center justify-center text-[#0f2336] group-hover:bg-[#0f2336] group-hover:text-[#f0cf7b] transition-colors">
                                             <Icon className="w-4 h-4" />
                                         </div>
-                                        <span className="text-[10px] font-bold text-slate-400 bg-slate-100 px-2 py-0.5 rounded-full">
+                                        <span className="text-[10px] font-bold text-[#8a6116] bg-[#fdf8ea] border border-[#e7ce93] px-2 py-0.5 rounded-full">
                                             {action.tag}
                                         </span>
                                     </div>
-                                    <h3 className="text-sm font-extrabold text-slate-900 group-hover:text-blue-600 transition-colors">
+                                    <h3 className="text-sm font-bold text-[#0f2336] group-hover:text-[#9e7622] transition-colors">
                                         {action.title}
                                     </h3>
-                                    <p className="text-xs text-slate-500 mt-1 line-clamp-2">
+                                    <p className="text-xs text-[#5b6878] mt-1 line-clamp-2">
                                         {action.description}
                                     </p>
                                 </div>
 
-                                <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs font-bold text-blue-600">
+                                <div className="mt-4 pt-3 border-t border-[#e5dfd3] flex items-center justify-between text-xs font-bold text-[#0f2336]">
                                     <span>Access</span>
-                                    <ArrowRightIcon className="w-3.5 h-3.5 group-hover:translate-x-1 transition-transform" />
+                                    <ArrowRightIcon className="w-3.5 h-3.5 text-[#9e7622] group-hover:translate-x-1 transition-transform" />
                                 </div>
                             </SpotlightCard>
                         );

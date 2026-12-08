@@ -55,39 +55,45 @@ const TeamRules = () => {
     }
 
     return (
-        <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-xl font-semibold mb-4">Team Formation Rules</h2>
-            <div className="space-y-4">
-                <p className="text-gray-700">
-                    Welcome to the Team Formation section! Here are the current team formation rules:
-                </p>
-                <ul className="list-disc list-inside space-y-2 text-gray-700">
-                    <li>Maximum number of students per team is set by the admin. (Current: {maxTeamSize})</li>
-                    <li>You can only form a team once. Team members cannot be changed after creation.</li>
-                    <li>Each team must have a team leader who submits guide preferences.</li>
-                    <li>Team formation requires guide and admin approval.</li>
-                    <li>Each student can only be in one team.</li>
-                    <li>Team formation and guide selection are only allowed during their respective periods.</li>
-                    <li>Team changes are not allowed after final approval.</li>
-                    <li>Submit final reports and attend all reviews as required.</li>
-                </ul>
-                <div className="mt-6 p-4 bg-blue-50 rounded-md space-y-2">
-                    <div className="text-blue-700">
-                        <strong>Team Formation:</strong> {teamFormationOpen ? 'Open' : 'Closed'}
-                    </div>
-                    <div className="text-blue-700">
-                        <strong>Guide Selection:</strong> {guideSelectionStart ? (
-                            <>
-                                Starts on <span className="font-semibold">{new Date(guideSelectionStart).toLocaleString()}</span>
-                                {guideSelectionEnd && (
-                                    <> &ndash; Ends on <span className="font-semibold">{new Date(guideSelectionEnd).toLocaleString()}</span></>
-                                )}
-                            </>
-                        ) : 'Dates not set'}
-                    </div>
-                    <p className="text-blue-700 mt-2">
-                        Please ensure you have read and understood all the rules before proceeding with team formation and guide selection.
+        <div className="max-w-5xl mx-auto space-y-5 pb-12">
+            <div className="au-card-accent p-6 sm:p-8">
+                <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#9e7622] block mb-1">
+                    Academic Guidelines
+                </span>
+                <h1 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336] mb-4">
+                    Team Formation Rules
+                </h1>
+                <div className="space-y-4">
+                    <p className="text-sm text-[#5b6878]">
+                        Welcome to the Team Formation portal. Review the institutional guidelines below before forming your group:
                     </p>
+                    <ul className="list-disc list-inside space-y-2 text-sm text-[#0f2336]">
+                        <li>Maximum number of students per team is configured by administration (Current: <strong className="font-mono">{maxTeamSize}</strong>).</li>
+                        <li>You can only form a team once. Team members cannot be changed after locking.</li>
+                        <li>Each team must designate a team leader who submits guide preferences.</li>
+                        <li>Team formation requires formal guide and administrative approval.</li>
+                        <li>Each student may belong to at most one team per academic session.</li>
+                        <li>Team formation and guide selection are restricted to their scheduled dates.</li>
+                        <li>Submit final reports and attend all reviews as required by the rubric.</li>
+                    </ul>
+                    <div className="mt-6 p-4 rounded-xl bg-[#fdf8ea] border border-[#e7ce93] space-y-2 text-xs sm:text-sm text-[#7a5914]">
+                        <div>
+                            <strong>Team Formation:</strong> {teamFormationOpen ? 'Open' : 'Closed'}
+                        </div>
+                        <div>
+                            <strong>Guide Selection:</strong> {guideSelectionStart ? (
+                                <>
+                                    Starts on <span className="font-semibold font-mono">{new Date(guideSelectionStart).toLocaleString()}</span>
+                                    {guideSelectionEnd && (
+                                        <> &ndash; Ends on <span className="font-semibold font-mono">{new Date(guideSelectionEnd).toLocaleString()}</span></>
+                                    )}
+                                </>
+                            ) : 'Dates not set'}
+                        </div>
+                        <p className="pt-1 opacity-90">
+                            Ensure you have reviewed all guidelines before proceeding with team formation and guide selection.
+                        </p>
+                    </div>
                 </div>
             </div>
         </div>

@@ -158,27 +158,27 @@ const GuideTeamAttendance = () => {
     return (
         <div className="max-w-6xl mx-auto space-y-6 pb-20">
             {/* Header Section */}
-            <div className="liquid-glass rounded-3xl p-6 sm:p-9 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
+            <div className="au-card-accent p-6 sm:p-8 flex flex-col md:flex-row md:items-center justify-between gap-6 relative overflow-hidden">
                 <div className="space-y-1.5 z-10">
                     <div className="flex items-center gap-3 flex-wrap">
-                        <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
+                        <h1 className="font-institutional text-2xl sm:text-3xl font-bold text-[#0f2336] tracking-tight">
                             Team Attendance Management
                         </h1>
-                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-slate-900 text-white shadow-xs">
-                            <ShieldCheckIcon className="w-3.5 h-3.5 text-blue-400" />
+                        <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#0f2336] text-[#f0cf7b] shadow-xs">
+                            <ShieldCheckIcon className="w-3.5 h-3.5 text-[#c8a24b]" />
                             <span>Guide Supervision</span>
                         </span>
                     </div>
-                    <p className="text-xs sm:text-sm text-slate-500 max-w-2xl leading-relaxed">
-                        Log student attended hours for each guided group. Percentages compute dynamically against the coordinator's mandatory benchmark.
+                    <p className="text-xs sm:text-sm text-[#5b6878] max-w-2xl leading-relaxed">
+                        Log student attended hours for each guided group. Percentages compute dynamically against the coordinator&apos;s mandatory benchmark.
                     </p>
                 </div>
 
-                <div className="bg-slate-50/80 border border-slate-200/80 rounded-2xl p-4 sm:text-right shadow-xs min-w-[220px] z-10">
-                    <span className="text-[10px] font-bold text-slate-400 uppercase tracking-widest block">
+                <div className="bg-[#faf8f3] border border-[#e5dfd3] rounded-xl p-4 sm:text-right shadow-xs min-w-[220px] z-10">
+                    <span className="text-[10px] font-bold text-[#9e7622] uppercase tracking-widest block">
                         Mandatory Benchmark ({programme})
                     </span>
-                    <span className="text-lg font-black text-slate-900 block mt-0.5 font-mono tabular-nums">
+                    <span className="text-lg font-black text-[#0f2336] block mt-0.5 font-mono tabular-nums">
                         {totalAttendanceHours > 0 ? `${totalAttendanceHours} Total Hours` : 'Pending Coordinator Setup'}
                     </span>
                 </div>
