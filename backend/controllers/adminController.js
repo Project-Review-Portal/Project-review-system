@@ -1272,9 +1272,10 @@ exports.getDailyAttendanceRecords = async (req, res) => {
 
             for (const member of allTeamMembers) {
                 let presentCount = 0;
+                let studentAtt = null;
 
                 if (attendanceRecord) {
-                    const studentAtt = attendanceRecord.studentAttendances.find(
+                    studentAtt = attendanceRecord.studentAttendances.find(
                         sa => sa.student.toString() === member._id.toString()
                     );
                     
