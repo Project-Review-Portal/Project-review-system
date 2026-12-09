@@ -59,7 +59,7 @@ const GuideMarking = () => {
             setLoading(false);
         } catch (err) {
             console.error('Error fetching guide marking data:', err);
-            setError('Failed to fetch data.');
+            setError(err.response?.data?.message || 'Failed to fetch data.');
             setLoading(false);
         }
     };

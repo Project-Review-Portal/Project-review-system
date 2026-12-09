@@ -1,4 +1,4 @@
-import React, { useEffect, useCallback } from 'react';
+import React, { useEffect, useCallback, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import {
   CalendarIcon,
@@ -32,6 +32,8 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
         setIsResizing,
         toggleSidebar,
     } = useSidebar();
+
+    const [expandedGroups, setExpandedGroups] = useState({});
 
     const handleLogout = () => {
         onLogout();
@@ -207,6 +209,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                 path: '/coordinator-dashboard/materials?section=settings',
                                 basePath: '/coordinator-dashboard/materials',
                                 icon: LayersIcon,
+                                collapsible: true,
                                 subItems: [
                                     { label: 'Submission Settings', path: '/coordinator-dashboard/materials?section=settings', defaultForBase: true },
                                     { label: 'Team Uploads', path: '/coordinator-dashboard/materials?section=uploads' }
@@ -390,10 +393,25 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                             const hasActiveSub = Array.isArray(item.subItems) && item.subItems.some(sub => isItemActive(sub));
                             const highlight = isActive || hasActiveSub;
 
+                            const isExpanded = !!expandedGroups[item.label];
+                            const showSubItems = Array.isArray(item.subItems) && item.subItems.length > 0 && (!item.collapsible || isExpanded);
+
                             return (
                                 <div key={item.path} className="space-y-0.5">
                                     <button
                                         onClick={() => {
+                                            if (item.collapsible) {
+                                                const nextOpen = !isExpanded;
+                                                setExpandedGroups((prev) => ({
+                                                    ...prev,
+                                                    [item.label]: nextOpen
+                                                }));
+                                                if (nextOpen && item.basePath && !(location.pathname === item.basePath || location.pathname.startsWith(`${item.basePath}/`))) {
+                                                    navigate(item.path);
+                                                    setIsMobileOpen(false);
+                                                }
+                                                return;
+                                            }
                                             navigate(item.path);
                                             setIsMobileOpen(false);
                                         }}
@@ -408,7 +426,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                     </button>
 
                                     {/* Sub-items (clicking strictly selects that sub-section) */}
-                                    {Array.isArray(item.subItems) && item.subItems.length > 0 && (
+                                    {showSubItems && (
                                         <div className="ml-6 pl-2.5 border-l border-[#1e2d48] space-y-0.5 py-0.5">
                                             {item.subItems.map((sub) => {
                                                 const subActive = isItemActive(sub);

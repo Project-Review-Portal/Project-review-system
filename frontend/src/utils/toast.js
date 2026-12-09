@@ -9,6 +9,10 @@ const emit = () => {
 
 export const toast = {
     show: (text, type = 'success', duration = 4000) => {
+        if (!text) return;
+        const alreadyVisible = toasts.some(t => t.text === text && t.type === type && !t.isFadingOut);
+        if (alreadyVisible) return;
+
         const id = Date.now() + Math.random();
         toasts = [...toasts, { id, text, type, isFadingOut: false }];
         emit();

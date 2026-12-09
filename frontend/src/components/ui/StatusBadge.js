@@ -6,7 +6,7 @@ export const StatusBadge = ({ type = "default", label, icon: Icon, children }) =
     error: "bg-rose-500/15 text-rose-300 border-rose-500/30",
     warning: "bg-blue-500/15 text-blue-300 border-blue-500/30",
     info: "bg-sky-500/15 text-sky-300 border-sky-500/30",
-    neutral: "bg-slate-700/40 text-slate-300 border-slate-600/50",
+    neutral: "bg-blue-900/40 text-blue-200 border-blue-500/35",
     indigo: "bg-blue-600/20 text-blue-300 border-blue-500/35"
   };
 
@@ -15,7 +15,7 @@ export const StatusBadge = ({ type = "default", label, icon: Icon, children }) =
     error: "bg-rose-400",
     warning: "bg-blue-400",
     info: "bg-sky-400",
-    neutral: "bg-slate-400",
+    neutral: "bg-blue-400",
     indigo: "bg-blue-400"
   };
 

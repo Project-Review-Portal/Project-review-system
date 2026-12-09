@@ -53,6 +53,7 @@ const MaxTeamSizeSettings = ({ programme }) => {
             setLoading(false);
         } catch (err) {
             console.error('Error fetching settings:', err);
+            setError(err.response?.data?.message || 'Failed to fetch settings');
             setLoading(false);
         }
     };
@@ -91,7 +92,7 @@ const MaxTeamSizeSettings = ({ programme }) => {
             setCurrentMaxTeamSize(newMax);
         } catch (err) {
             console.error('Error updating max team size:', err);
-            setError('Failed to update max team size');
+            setError(err.response?.data?.message || 'Failed to update max team size');
         }
     };
 

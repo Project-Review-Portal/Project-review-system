@@ -1,12 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { toast } from '../../utils/toast';
 
 const SERVER_API_KEY= process.env.REACT_APP_SERVER_API_KEY ||"http://localhost:3626";
 
 const AdminViewAttendance = ({ programme }) => {
     const [studentData, setStudentData] = useState([]);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
 
     const [searchFilters, setSearchFilters] = useState({
         regNo: '',
@@ -98,7 +98,6 @@ const AdminViewAttendance = ({ programme }) => {
     const fetchData = async () => {
         try {
             setLoading(true);
-            setError(null);
             const token = localStorage.getItem('token');
             const headers = { Authorization: `Bearer ${token}` };
 
@@ -108,13 +107,12 @@ const AdminViewAttendance = ({ programme }) => {
             setLoading(false);
         } catch (err) {
             console.error('Error fetching data:', err);
-            setError(err.response?.data?.message || 'Failed to fetch data');
+            toast.error(err.response?.data?.message || 'Failed to fetch data');
             setLoading(false);
         }
     };
 
-    if (loading) return <div className="text-center p-4">Loading attendance and marks records...</div>;
-    if (error) return <div className="text-red-500 p-4">{error}</div>;
+    if (loading) return <div className="text-center p-4 text-blue-300">Loading attendance and marks records...</div>;
 
     return (
         <div className="bg-white p-6 rounded-lg shadow">

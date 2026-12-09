@@ -75,7 +75,7 @@ const GuideSelectionSettings = ({ programme }) => {
             setSaved({ start: localStart, end: localEnd });
             setError('');
         } catch (err) {
-            setError('Failed to fetch current settings');
+            setError(err.response?.data?.message || 'Failed to fetch current settings');
             console.error('Error fetching settings:', err);
         }
     };

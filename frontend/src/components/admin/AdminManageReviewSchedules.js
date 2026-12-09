@@ -71,7 +71,7 @@ const AdminManageReviewSchedules = ({ programme }) => {
             setLoading(false);
         } catch (err) {
             console.error('Error fetching data:', err);
-            setError('Failed to fetch data');
+            setError(err.response?.data?.message || 'Failed to fetch data');
             setLoading(false);
         }
     };
@@ -93,7 +93,7 @@ const AdminManageReviewSchedules = ({ programme }) => {
             setTimeout(() => setSuccessMessage(''), 3000);
         } catch (err) {
             console.error('Error setting review period:', err);
-            setError('Failed to set review period');
+            setError(err.response?.data?.message || 'Failed to set review period');
         }
     };
 

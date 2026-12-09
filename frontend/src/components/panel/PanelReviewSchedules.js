@@ -337,7 +337,7 @@ const PanelReviewSchedules = () => {
             setLoading(false);
         } catch (err) {
             console.error('Error fetching data:', err);
-            setError('Failed to fetch data');
+            setError(err.response?.data?.message || 'Failed to fetch data');
             setLoading(false);
         }
     };

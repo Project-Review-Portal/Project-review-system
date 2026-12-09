@@ -51,7 +51,7 @@ const PanelMarking = () => {
             setMarks(marksRes.data || {});
             setLoading(false);
         } catch (err) {
-            setError('Failed to fetch data.');
+            setError(err.response?.data?.message || 'Failed to fetch data.');
             setLoading(false);
         }
     };

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
+import { toast } from '../../utils/toast';
 
 const SERVER_API_KEY = process.env.REACT_APP_SERVER_API_KEY || "http://localhost:3626";
 
@@ -9,7 +10,6 @@ const GuideUploadAttendance = ({ programme }) => {
     const [attendanceData, setAttendanceData] = useState({}); // { studentId: { review1: bool, ... } }
     const [reviewDates, setReviewDates] = useState({}); // { teamId: { review0: "YYYY-MM-DDTHH:mm", ... } }
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
     const [reviewEvents, setReviewEvents] = useState(['review1', 'review2', 'review3', 'viva']);
 
     const [notification, setNotification] = useState({
@@ -62,7 +62,7 @@ const GuideUploadAttendance = ({ programme }) => {
             setLoading(false);
         } catch (err) {
             console.error('Error fetching data:', err);
-            setError('Failed to fetch data');
+            toast.error(err.response?.data?.message || 'Failed to fetch data');
             setLoading(false);
         }
     };
@@ -139,18 +139,17 @@ const GuideUploadAttendance = ({ programme }) => {
         }
     };
 
-    if (loading) return <div className="text-center p-8 text-slate-500 font-medium">Loading attendance data...</div>;
-    if (error) return <div className="text-rose-500 p-8 font-medium">{error}</div>;
+    if (loading) return <div className="text-center p-8 text-blue-300 font-medium">Loading attendance data...</div>;
 
     const isReadOnly = userRole === 'admin' || userRole === 'assistant coordinator';
 
     return (
-        <div className="bg-slate-50 p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4 relative">
+        <div className="bg-[#111b2e] p-6 rounded-2xl border border-[#1e2d48] shadow-sm space-y-4 relative">
 
             {/* Read-only banner */}
             {userRole === 'assistant coordinator' && (
-                <div className="p-3 bg-yellow-100 text-yellow-800 border border-yellow-200 rounded font-medium text-center text-sm">
-                    ℹ️ You are viewing this page in Read-Only Mode as an Assistant Coordinator.
+                <div className="p-3 bg-blue-950/70 text-blue-200 border border-blue-500/35 rounded font-medium text-center text-sm">
+                    You are viewing this page in Read-Only Mode as an Assistant Coordinator.
                 </div>
             )}
 
