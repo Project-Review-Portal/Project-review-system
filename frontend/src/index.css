@@ -24,6 +24,10 @@
     --text-muted: #93b4e2;
   }
 
+  *, ::before, ::after {
+    border-color: var(--navy-border);
+  }
+
   body {
     margin: 0;
     font-family: var(--font-sans);

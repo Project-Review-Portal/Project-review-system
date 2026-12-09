@@ -124,16 +124,16 @@ const AdminViewAttendance = ({ programme }) => {
                 <div className="overflow-x-auto">
                     <table className="min-w-full bg-white border border-gray-200">
                         <thead>
-                            <tr className="bg-gray-100">
-                                <th className="py-2 px-4 border-b text-left text-sm font-semibold text-gray-600">Reg. No.</th>
-                                <th className="py-2 px-4 border-b text-left text-sm font-semibold text-gray-600">Student Name</th>
-                                <th className="py-2 px-4 border-b text-left text-sm font-semibold text-gray-600">Team Name</th>
-                                <th className="py-2 px-4 border-b text-left text-sm font-semibold text-gray-600">Guide Name</th>
-                                <th className="py-2 px-4 border-b text-left text-sm font-semibold text-gray-600">Panel Name</th>
-                                <th className="py-2 px-4 border-b text-center text-sm font-semibold text-gray-600">Attendance %</th>
-                                <th className="py-2 px-4 border-b text-center text-sm font-semibold text-gray-600">Average Marks</th>
+                            <tr className="bg-[#162238]">
+                                <th className="py-2.5 px-4 text-left text-sm font-semibold text-blue-200">Reg. No.</th>
+                                <th className="py-2.5 px-4 text-left text-sm font-semibold text-blue-200">Student Name</th>
+                                <th className="py-2.5 px-4 text-left text-sm font-semibold text-blue-200">Team Name</th>
+                                <th className="py-2.5 px-4 text-left text-sm font-semibold text-blue-200">Guide Name</th>
+                                <th className="py-2.5 px-4 text-left text-sm font-semibold text-blue-200">Panel Name</th>
+                                <th className="py-2.5 px-4 text-center text-sm font-semibold text-blue-200">Attendance %</th>
+                                <th className="py-2.5 px-4 text-center text-sm font-semibold text-blue-200">Average Marks</th>
                             </tr>
-                            <tr className="bg-gray-50 border-b border-gray-200">
+                            <tr className="bg-[#0e182b] border-b border-[#1e3254]">
                                 <th className="py-2 px-2 relative">
                                     <input 
                                         type="text" placeholder="Search Reg No" 
@@ -218,16 +218,16 @@ const AdminViewAttendance = ({ programme }) => {
                                 </th>
                             </tr>
                         </thead>
-                        <tbody>
+                        <tbody className="divide-y divide-[#1e3254]">
                             {applySearchFilters(studentData).map(student => (
-                                <tr key={student.studentId} className="hover:bg-gray-50">
-                                    <td className="py-2 px-4 border-b">{student.studentRegNo || 'N/A'}</td>
-                                    <td className="py-2 px-4 border-b">{student.studentName}</td>
-                                    <td className="py-2 px-4 border-b">{student.teamName}</td>
-                                    <td className="py-2 px-4 border-b">{student.guideName}</td>
-                                    <td className="py-2 px-4 border-b">{student.panelName}</td>
-                                    <td className="py-2 px-4 border-b text-center">{student.attendancePercentage}%</td>
-                                    <td className="py-2 px-4 border-b text-center">{student.averageMarks}</td>
+                                <tr key={student.studentId} className="hover:bg-[#172642] transition-colors">
+                                    <td className="py-2.5 px-4">{student.studentRegNo || 'N/A'}</td>
+                                    <td className="py-2.5 px-4">{student.studentName}</td>
+                                    <td className="py-2.5 px-4">{student.teamName}</td>
+                                    <td className="py-2.5 px-4">{student.guideName}</td>
+                                    <td className="py-2.5 px-4">{student.panelName}</td>
+                                    <td className="py-2.5 px-4 text-center">{student.attendancePercentage}%</td>
+                                    <td className="py-2.5 px-4 text-center">{student.averageMarks}</td>
                                 </tr>
                             ))}
                         </tbody>
