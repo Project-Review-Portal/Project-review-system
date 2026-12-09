@@ -33,9 +33,14 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
         toggleSidebar,
     } = useSidebar();
 
-    const [expandedGroups, setExpandedGroups] = useState({});
+    const [openDropdown, setOpenDropdown] = useState(null);
+
+    useEffect(() => {
+        setOpenDropdown(null);
+    }, [user?.role, activeProgramme]);
 
     const handleLogout = () => {
+        setOpenDropdown(null);
         onLogout();
         navigate('/');
     };
@@ -145,7 +150,6 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                 path: `${prefix}/admin-settings?section=guide-selection`,
                                 basePath: `${prefix}/admin-settings`,
                                 icon: KeyIcon,
-                                collapsible: true,
                                 subItems: [
                                     { label: 'Guide Selection', path: `${prefix}/admin-settings?section=guide-selection`, defaultForBase: true },
                                     { label: 'Team Size', path: `${prefix}/admin-settings?section=team-size` },
@@ -182,7 +186,6 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                             path: `${globalBase}?section=faculty`,
                             basePath: globalBase,
                             icon: SparklesIcon,
-                            collapsible: true,
                             subItems: [
                                 { label: 'Faculty & Designation Limits', path: `${globalBase}?section=faculty`, defaultForBase: true },
                                 { label: 'Programs Offered', path: `${globalBase}?section=programmes` }
@@ -211,7 +214,6 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                 path: '/coordinator-dashboard/materials?section=settings',
                                 basePath: '/coordinator-dashboard/materials',
                                 icon: LayersIcon,
-                                collapsible: true,
                                 subItems: [
                                     { label: 'Submission Settings', path: '/coordinator-dashboard/materials?section=settings', defaultForBase: true },
                                     { label: 'Team Uploads', path: '/coordinator-dashboard/materials?section=uploads' }
@@ -395,25 +397,24 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                             const hasActiveSub = Array.isArray(item.subItems) && item.subItems.some(sub => isItemActive(sub));
                             const highlight = isActive || hasActiveSub;
 
-                            const isExpanded = !!expandedGroups[item.label];
-                            const showSubItems = Array.isArray(item.subItems) && item.subItems.length > 0 && (!item.collapsible || isExpanded);
+                            const hasSubItems = Array.isArray(item.subItems) && item.subItems.length > 0;
+                            const isExpanded = hasSubItems && openDropdown === item.label;
+                            const showSubItems = hasSubItems && isExpanded;
 
                             return (
                                 <div key={item.path} className="space-y-0.5">
                                     <button
                                         onClick={() => {
-                                            if (item.collapsible) {
-                                                const nextOpen = !isExpanded;
-                                                setExpandedGroups((prev) => ({
-                                                    ...prev,
-                                                    [item.label]: nextOpen
-                                                }));
+                                            if (hasSubItems) {
+                                                const nextOpen = openDropdown === item.label ? null : item.label;
+                                                setOpenDropdown(nextOpen);
                                                 if (nextOpen && item.basePath && !(location.pathname === item.basePath || location.pathname.startsWith(`${item.basePath}/`))) {
                                                     navigate(item.path);
                                                     setIsMobileOpen(false);
                                                 }
                                                 return;
                                             }
+                                            setOpenDropdown(null);
                                             navigate(item.path);
                                             setIsMobileOpen(false);
                                         }}
@@ -424,7 +425,21 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                         }`}
                                     >
                                         <Icon className={`w-4 h-4 flex-shrink-0 transition-colors ${highlight ? 'text-blue-400' : 'text-slate-400'}`} />
-                                        <span className="truncate">{item.label}</span>
+                                        <span className="truncate flex-1">{item.label}</span>
+                                        {hasSubItems && (
+                                            <svg
+                                                className={`w-3.5 h-3.5 flex-shrink-0 ml-auto transition-transform duration-150 ${
+                                                    isExpanded ? 'rotate-90 text-blue-300' : 'rotate-0 text-slate-400'
+                                                }`}
+                                                fill="none"
+                                                viewBox="0 0 24 24"
+                                                stroke="currentColor"
+                                                strokeWidth={2.2}
+                                                aria-hidden="true"
+                                            >
+                                                <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                                            </svg>
+                                        )}
                                     </button>
 
                                     {/* Sub-items (clicking strictly selects that sub-section) */}
@@ -464,6 +479,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                 {['guide', 'panel', 'coordinator', 'assistant coordinator'].includes(user?.role) && (
                     <button
                         onClick={() => {
+                            setOpenDropdown(null);
                             navigate('/role-selection');
                             setIsMobileOpen(false);
                         }}
@@ -477,6 +493,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                 {user?.role === 'admin' && activeProgramme && (
                     <button
                         onClick={() => {
+                            setOpenDropdown(null);
                             const sid = localStorage.getItem('selectedSessionId');
                             navigate(sid ? `/admin-dashboard/session/${sid}` : '/admin-dashboard');
                             setIsMobileOpen(false);
@@ -491,6 +508,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                 {user?.role === 'admin' && location.pathname !== '/admin-dashboard' && (
                     <button
                         onClick={() => {
+                            setOpenDropdown(null);
                             navigate('/admin-dashboard');
                             setIsMobileOpen(false);
                         }}
@@ -530,7 +548,10 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                     </button>
 
                     <div
-                        onClick={() => navigate(getHomePath())}
+                        onClick={() => {
+                            setOpenDropdown(null);
+                            navigate(getHomePath());
+                        }}
                         className="flex items-center gap-2.5 sm:gap-3 cursor-pointer min-w-0"
                     >
                         <div className="w-9 h-9 rounded-xl bg-blue-600/20 border border-blue-500/40 text-blue-400 flex items-center justify-center shadow-xs flex-shrink-0">
