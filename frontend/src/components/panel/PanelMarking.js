@@ -309,8 +309,8 @@ const PanelMarking = () => {
                                                             const maxTotal = schemeComps.reduce((s, c) => s + c.maxMarks, 0);
 
                                                             return (
-                                                                <tr key={studentId} className={stu.isLeader ? 'bg-indigo-50/30' : ''}>
-                                                                    <td className={`py-2.5 px-4 font-medium text-gray-900 ${stu.isLeader ? 'font-semibold' : ''}`}>
+                                                                <tr key={studentId} className="hover:bg-[#172642] transition-colors">
+                                                                    <td className="py-2.5 px-4 font-medium text-gray-900">
                                                                         {stu.name}
                                                                         {stu.isLeader && <span className="ml-1.5 text-xs text-indigo-600 font-bold">(Leader)</span>}
                                                                     </td>

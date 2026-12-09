@@ -15,12 +15,10 @@ const GuideTeamAttendance = () => {
     const location = useLocation();
     const [teams, setTeams] = useState([]);
     const [totalAttendanceHours, setTotalAttendanceHours] = useState(0);
-    const [programme, setProgramme] = useState('');
     const [loading, setLoading] = useState(true);
     const [savingTeamId, setSavingTeamId] = useState(null);
     const [localAttendance, setLocalAttendance] = useState({}); // { [teamId]: { [studentId]: hours } }
 
-    const user = JSON.parse(localStorage.getItem('user') || '{}');
     const token = localStorage.getItem('token');
     const headers = { Authorization: `Bearer ${token}` };
 
@@ -41,7 +39,6 @@ const GuideTeamAttendance = () => {
 
             setTeams(fetchedTeams);
             setTotalAttendanceHours(benchmarkHours);
-            setProgramme(res.data.programme || user.programme || 'B.E. CSE');
 
             // Initialize local input state from fetched data
             const initialMap = {};
@@ -158,15 +155,6 @@ const GuideTeamAttendance = () => {
                     <p className="text-xs sm:text-sm text-slate-400 max-w-2xl leading-relaxed">
                         Log student attended hours for each guided group. Percentages compute dynamically against the coordinator&apos;s mandatory benchmark.
                     </p>
-                </div>
-
-                <div className="bg-[#162238] border border-[#26354d] rounded-xl p-4 sm:text-right shadow-xs min-w-[220px] z-10">
-                    <span className="text-[10px] font-bold text-blue-400 uppercase tracking-widest block">
-                        Mandatory Benchmark ({programme})
-                    </span>
-                    <span className="text-lg font-black text-slate-100 block mt-0.5 font-mono tabular-nums">
-                        {totalAttendanceHours > 0 ? `${totalAttendanceHours} Total Hours` : 'Pending Coordinator Setup'}
-                    </span>
                 </div>
             </div>
 

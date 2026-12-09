@@ -247,7 +247,7 @@ const GuideUploadAttendance = ({ programme }) => {
                                             {/* Student rows */}
                                             {allStudents.map((student, idx) => (
                                                 <tr key={student._id}
-                                                    className={student.isLeader ? 'bg-indigo-50/20 hover:bg-indigo-50/50' : 'hover:bg-slate-50/70'}>
+                                                    className="hover:bg-[#172642] transition-colors">
                                                     <td className="py-1.5 px-3 text-xs text-slate-400 text-center">{idx + 1}</td>
                                                     <td className="py-1.5 px-3 text-xs font-semibold text-slate-700 whitespace-nowrap">
                                                         {student.username || 'N/A'}

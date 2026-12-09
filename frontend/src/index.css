@@ -306,6 +306,16 @@ a.bg-blue-500,
   color: #ffffff !important;
 }
 
+.hover\:bg-indigo-50:hover,
+.hover\:bg-indigo-50\/20:hover,
+.hover\:bg-indigo-50\/50:hover,
+.hover\:bg-indigo-100:hover,
+.hover\:bg-indigo-200:hover,
+.hover\:bg-blue-50:hover,
+.hover\:bg-blue-100:hover {
+  background-color: #1d3258 !important;
+}
+
 .hover\:bg-indigo-700:hover,
 .hover\:bg-indigo-800:hover,
 .hover\:bg-purple-700:hover,
@@ -319,12 +329,18 @@ a.bg-blue-500,
 .bg-indigo-50,
 .bg-indigo-50\/80,
 .bg-indigo-50\/50,
+.bg-indigo-50\/30,
+.bg-indigo-50\/20,
+.bg-indigo-50\/15,
+.bg-indigo-50\/10,
 .bg-purple-50,
 .bg-blue-50,
 .bg-blue-50\/80,
+.bg-blue-50\/60,
 .bg-amber-50,
 .bg-amber-50\/80,
 .bg-amber-50\/70,
+.bg-amber-50\/60,
 .bg-yellow-50 {
   background-color: rgba(37, 99, 235, 0.14) !important;
 }
@@ -382,8 +398,10 @@ a.bg-blue-500,
 
 .from-indigo-600.to-purple-600,
 .bg-gradient-to-r.from-indigo-600,
-.bg-gradient-to-r.from-purple-600 {
-  background-image: linear-gradient(135deg, #16233b 0%, #1e3a8a 100%) !important;
+.bg-gradient-to-r.from-purple-600,
+.bg-gradient-to-r.from-blue-50,
+.from-blue-50.to-indigo-50 {
+  background-image: linear-gradient(135deg, #111b2e 0%, #162a4d 100%) !important;
 }
 
 /* Semantic Success (Emerald) on Dark Surface */

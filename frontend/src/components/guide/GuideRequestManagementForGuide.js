@@ -144,26 +144,25 @@ const GuideRequestManagementForGuide = () => {
             {/* CAPACITY CONTAINER & WARNING STATUS */}
             <div className="space-y-3">
                 {/* 1. Main Professional Info Bar */}
-                <div className="p-4 bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-sm">
+                <div className="p-4 bg-[#162238] border border-blue-500/35 rounded-xl flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 shadow-sm">
                     <div>
-                        <h3 className="text-sm font-bold text-blue-900 uppercase tracking-wider">Allocation Status</h3>
-                        <p className="text-base font-medium text-gray-700 mt-1">
-                            As a <span className="font-semibold text-blue-700">{capacity.designation || 'Unassigned Role'}</span>, 
-                            you can approve <span className="font-bold text-indigo-700">{teamsLeft}</span> more {teamsLeft === 1 ? 'team' : 'teams'} (Quota: {activeApprovedCount}/{activeMaxTeams}).
+                        <h3 className="text-xs font-bold text-blue-400 uppercase tracking-wider">Allocation Status</h3>
+                        <p className="text-sm sm:text-base font-medium text-blue-100 mt-1">
+                            As a <span className="font-semibold text-blue-300">{capacity.designation || 'Unassigned Role'}</span>, 
+                            you can approve <span className="font-bold text-sky-300">{teamsLeft}</span> more {teamsLeft === 1 ? 'team' : 'teams'} (Quota: {activeApprovedCount}/{activeMaxTeams}).
                         </p>
                     </div>
-                    <div className={`${activeMaxTeams === 0 ? 'bg-amber-600' : 'bg-blue-600'} text-white px-3 py-1.5 rounded-md text-sm font-bold shadow-sm whitespace-nowrap`}>
+                    <div className={`${activeMaxTeams === 0 ? 'bg-blue-900/60 border border-blue-400/40 text-blue-200' : 'bg-blue-600 text-white'} px-3 py-1.5 rounded-lg text-sm font-bold shadow-sm whitespace-nowrap`}>
                         {teamsLeft} Slots Available
                     </div>
                 </div>
 
                 {/* 2. Error Message: Triggered when designation exists but quota returns 0 */}
                 {activeMaxTeams === 0 && (
-                    <div className="p-3.5 bg-amber-50 border border-amber-200 text-amber-900 text-sm rounded-md font-medium flex items-start gap-2">
-                        <span className="text-base leading-none">⚠️</span> 
+                    <div className="p-3.5 bg-[#12203b] border border-blue-500/35 text-blue-200 text-sm rounded-lg font-medium flex items-start gap-2">
                         <div>
-                            <span className="font-bold block mb-0.5">Quota Limit Configuration Missing</span>
-                            The designation <span className="font-semibold text-amber-700">"{capacity.designation || 'Unassigned'}"</span> has not been mapped to an approved allocation rule in the backend utility map. Please match the user profile spelling with system rules or notify your administrator.
+                            <span className="font-bold block mb-0.5 text-blue-100">Quota Limit Configuration Missing</span>
+                            The designation <span className="font-semibold text-sky-300">"{capacity.designation || 'Unassigned'}"</span> has not been mapped to an approved allocation rule in the backend utility map. Please match the user profile spelling with system rules or notify your administrator.
                         </div>
                     </div>
                 )}

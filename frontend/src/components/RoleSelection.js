@@ -9,8 +9,7 @@ import {
   RefreshIcon, 
   ArrowRightIcon, 
   ShieldCheckIcon, 
-  UserIcon,
-  AlertTriangleIcon
+  UserIcon
 } from './ui/Icons';
 
 const SERVER_API_KEY = process.env.REACT_APP_SERVER_API_KEY || "http://localhost:3626";
@@ -454,13 +453,6 @@ const RoleSelection = () => {
                         <span>Initializing role dashboard...</span>
                     </div>
                 )}
-
-                <div className="p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200/80 text-amber-900 text-xs flex items-start gap-2.5">
-                    <AlertTriangleIcon className="w-4 h-4 text-amber-600 flex-shrink-0 mt-0.5" />
-                    <div className="leading-relaxed">
-                        <strong className="font-bold">EXTERNAL EXAMINERS:</strong> Select <strong>Panel Member</strong> as your entry role to access external evaluation marks sheets.
-                    </div>
-                </div>
 
                 <div className="text-center pt-2 border-t border-slate-200/80">
                     <button

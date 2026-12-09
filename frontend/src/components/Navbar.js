@@ -145,6 +145,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                 path: `${prefix}/admin-settings?section=guide-selection`,
                                 basePath: `${prefix}/admin-settings`,
                                 icon: KeyIcon,
+                                collapsible: true,
                                 subItems: [
                                     { label: 'Guide Selection', path: `${prefix}/admin-settings?section=guide-selection`, defaultForBase: true },
                                     { label: 'Team Size', path: `${prefix}/admin-settings?section=team-size` },
@@ -181,6 +182,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                             path: `${globalBase}?section=faculty`,
                             basePath: globalBase,
                             icon: SparklesIcon,
+                            collapsible: true,
                             subItems: [
                                 { label: 'Faculty & Designation Limits', path: `${globalBase}?section=faculty`, defaultForBase: true },
                                 { label: 'Programs Offered', path: `${globalBase}?section=programmes` }
