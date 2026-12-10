@@ -18,4 +18,9 @@ router.post('/forgot-password', authController.forgotPassword);
 router.post('/verify-otp', authController.verifyOtp);
 router.post('/reset-password-otp', authController.resetPasswordOtp);
 
+// Dev-only quick login credential resolver (disabled in production)
+if (process.env.NODE_ENV !== 'production') {
+    router.post('/dev-resolve-credentials', authController.devResolveCredentials);
+}
+
 module.exports = router;

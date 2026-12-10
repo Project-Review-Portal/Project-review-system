@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { useNavigate } from 'react-router-dom';
+import DevQuickLogin from './DevQuickLogin';
 import { 
   MailIcon, 
   LockIcon, 
@@ -11,10 +12,12 @@ import {
   AlertTriangleIcon, 
   CheckCircleIcon,
   ArrowRightIcon,
-  SparklesIcon
+  SparklesIcon,
+  RefreshIcon
 } from './ui/Icons';
 
 const SERVER_API_KEY = process.env.REACT_APP_SERVER_API_KEY || "http://localhost:3626";
+const isDevQuickLoginEnabled = process.env.NODE_ENV === 'development';
 
 const Login = () => {
     const [formData, setFormData] = useState({
@@ -30,7 +33,17 @@ const Login = () => {
     const [error, setError] = useState('');
     const [success, setSuccess] = useState('');
     const [loading, setLoading] = useState(false);
+    const [showQuickLogin, setShowQuickLogin] = useState(() => {
+        if (!isDevQuickLoginEnabled) return false;
+        return localStorage.getItem('dev_login_mode') === 'quick';
+    });
     const navigate = useNavigate();
+
+    useEffect(() => {
+        if (isDevQuickLoginEnabled) {
+            localStorage.setItem('dev_login_mode', showQuickLogin ? 'quick' : 'standard');
+        }
+    }, [showQuickLogin]);
 
     const handleChange = (e) => {
         setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -156,8 +169,22 @@ const Login = () => {
         }
     };
 
+    if (isDevQuickLoginEnabled && showQuickLogin) {
+        return <DevQuickLogin onSwitchToStandard={() => setShowQuickLogin(false)} />;
+    }
+
     return (
         <div className="min-h-[100dvh] flex items-center justify-center bg-mesh-pattern relative overflow-hidden px-4 py-16">
+            {isDevQuickLoginEnabled && (
+                <button
+                    type="button"
+                    onClick={() => setShowQuickLogin(true)}
+                    className="fixed top-5 right-5 z-30 inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-slate-100 bg-[#162238]/90 hover:bg-blue-600 border border-[#2c4166] shadow-lg backdrop-blur-md transition active:scale-95"
+                >
+                    <RefreshIcon className="w-3.5 h-3.5 text-blue-400" />
+                    <span>Quick Login</span>
+                </button>
+            )}
             {/* Subtle Midnight Blue Ambient Wash */}
             <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-[650px] h-[450px] bg-gradient-to-b from-blue-600/20 to-transparent rounded-full blur-3xl pointer-events-none" />
             <div className="absolute -bottom-24 right-1/4 w-[500px] h-[350px] bg-sky-500/10 rounded-full blur-3xl pointer-events-none" />
