@@ -166,7 +166,7 @@ const CoordinatorProjectAttendance = () => {
                     </div>
 
                     <div className="px-5 py-3 rounded-xl bg-blue-500/15 border border-blue-500/35 text-center sm:text-right shadow-xs">
-                        <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider block">Current Benchmark</span>
+                        <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider block">Max hours</span>
                         <span className="text-2xl font-black text-blue-300 mt-0.5 block font-mono tabular-nums">
                             {configuredHours > 0 ? `${configuredHours} hrs` : 'Not Set'}
                         </span>
