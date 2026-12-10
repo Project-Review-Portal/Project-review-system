@@ -902,9 +902,23 @@ exports.getReviewSchedules = async (req, res) => {
         if (req.sessionId) {
             query.$or = [{ session: req.sessionId }, { session: null }];
         }
+        if (req.query.panelId) {
+            query.panel = req.query.panelId;
+        }
         const schedules = await TimeTable.find(query)
-            .populate('team', 'teamName programme session')
-            .populate('panel', 'name programme session')
+            .populate({
+                path: 'team',
+                select: 'teamName teamLeader guidePreference programme session',
+                populate: [
+                    { path: 'teamLeader', select: 'name username' },
+                    { path: 'guidePreference', select: 'name username' }
+                ]
+            })
+            .populate({
+                path: 'panel',
+                select: 'name panelType coordinator programme session',
+                populate: { path: 'coordinator', select: 'name username' }
+            })
             .sort({ startTime: 1 });
 
         const selectedProgramme = req.query.programme || req.headers['x-selected-programme'];
@@ -917,19 +931,19 @@ exports.getReviewSchedules = async (req, res) => {
         };
         const targetProg = selectedProgramme ? normalizeProg(selectedProgramme) : null;
 
-        // Filter to valid scheduled team slots belonging to this session & programme
+        // Filter to valid scheduled slots (both assigned and free slots) belonging to this session & programme
         const filtered = schedules.filter(s => {
-            if (!s.team || !s.panel) return false;
+            if (!s.panel) return false;
             if (req.sessionId) {
                 const slotSid = s.session ? String(s.session) : null;
-                const teamSid = s.team.session ? String(s.team.session) : null;
+                const teamSid = s.team && s.team.session ? String(s.team.session) : null;
                 const panelSid = s.panel.session ? String(s.panel.session) : null;
                 const matchesSession = slotSid === String(req.sessionId)
                     || (!slotSid && (teamSid === String(req.sessionId) || panelSid === String(req.sessionId)));
                 if (!matchesSession) return false;
             }
             if (targetProg) {
-                const prog = normalizeProg(s.team.programme || s.panel.programme);
+                const prog = normalizeProg((s.team && s.team.programme) || s.panel.programme);
                 if (prog && prog !== targetProg) return false;
             }
             return true;
