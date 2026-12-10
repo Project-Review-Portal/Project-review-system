@@ -16,18 +16,19 @@ export const toast = {
         const id = Date.now() + Math.random();
         toasts = [...toasts, { id, text, type, isFadingOut: false }];
         emit();
-        
-        // Trigger fade out transition 300ms before actual removal
-        setTimeout(() => {
-            toasts = toasts.map(t => t.id === id ? { ...t, isFadingOut: true } : t);
-            emit();
-        }, duration - 300);
 
-        // Remove toast from list
-        setTimeout(() => {
-            toasts = toasts.filter(t => t.id !== id);
-            emit();
-        }, duration);
+        // Only auto-dismiss when duration is a positive number (0 / null / false = manual close only)
+        if (typeof duration === 'number' && duration > 0 && Number.isFinite(duration)) {
+            setTimeout(() => {
+                toasts = toasts.map(t => t.id === id ? { ...t, isFadingOut: true } : t);
+                emit();
+            }, Math.max(0, duration - 300));
+
+            setTimeout(() => {
+                toasts = toasts.filter(t => t.id !== id);
+                emit();
+            }, duration);
+        }
     },
     success: (text, duration) => toast.show(text, 'success', duration),
     error: (text, duration) => toast.show(text, 'error', duration),
@@ -91,15 +92,16 @@ export const ToastContainer = () => {
                 return (
                     <div 
                         key={t.id} 
-                        className={`pointer-events-auto flex items-center gap-3 p-4 rounded-xl border shadow-2xl transition-all duration-300 transform translate-y-0 scale-100 ${
+                        className={`pointer-events-auto flex items-start gap-3 p-4 rounded-xl border shadow-2xl transition-all duration-300 transform translate-y-0 scale-100 ${
                             t.isFadingOut ? 'animate-fade-out' : 'animate-slide-in'
                         } ${bgClass}`}
                     >
-                        {icon}
-                        <span className="font-semibold text-sm flex-1">{t.text}</span>
+                        <div className="mt-0.5">{icon}</div>
+                        <span className="font-semibold text-xs sm:text-sm flex-1 whitespace-pre-line max-h-60 overflow-y-auto leading-relaxed">{t.text}</span>
                         <button 
                             onClick={() => toast.dismiss(t.id)} 
-                            className="text-slate-400 hover:text-slate-600 transition-colors ml-auto p-1"
+                            title="Close"
+                            className="text-slate-400 hover:text-slate-200 transition-colors ml-auto p-1 flex-shrink-0"
                         >
                             <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth="2.5" viewBox="0 0 24 24">
                                 <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />

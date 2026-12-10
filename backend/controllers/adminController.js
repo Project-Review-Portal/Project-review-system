@@ -2890,3 +2890,299 @@ exports.autoAssignGuidesFromAllocations = async (req, res) => {
         res.status(500).json({ message: 'Server error during guide auto-assignment' });
     }
 };
+
+// Admin: Bulk upload Team - Guide (and optional Review Panel) allocations from CSV
+exports.bulkUploadTeamGuideAllocations = async (req, res) => {
+    try {
+        const { rows, programme } = req.body;
+        if (!Array.isArray(rows) || rows.length === 0) {
+            return res.status(400).json({ message: 'No CSV rows provided.' });
+        }
+
+        const rawProgramme = programme || req.headers['x-selected-programme'] || 'B.E. CSE';
+        let cleanProg = String(rawProgramme).trim();
+        if (cleanProg.includes(',')) cleanProg = cleanProg.split(',')[0].trim();
+        const targetProgramme = (cleanProg.toLowerCase() === 'ug' || cleanProg === 'B.E COMPUTER SCIENCE AND ENGINEERING')
+            ? 'B.E. CSE'
+            : cleanProg;
+
+        const progFilter = getProgrammeFilter(targetProgramme);
+        const sessionFilter = req.sessionId ? { session: req.sessionId } : {};
+
+        const TeamPanelAssignment = require('../models/TeamPanelAssignment');
+        const {
+            buildDesignationLimitMap,
+            getTeamCountsByGuideIds,
+            resolveGuideLimitStatus
+        } = require('../utils/guideTeamLimit');
+
+        const [allTeams, allStudents, allFaculty, allReviewPanels] = await Promise.all([
+            Team.find({ programme: progFilter, ...sessionFilter }),
+            User.find({ 'roles.role': 'student', programme: progFilter, ...sessionFilter }).select('_id username name email'),
+            User.find({ 'roles.role': { $in: ['guide', 'panel'] }, ...sessionFilter }).select('_id username name email designation memberType'),
+            Panel.find({ panelType: { $ne: 'viva' }, programme: progFilter, ...sessionFilter }).select('_id name coordinator')
+        ]);
+
+        const internalGuides = allFaculty.filter(f => String(f.memberType).toLowerCase() !== 'external');
+
+        const isPg = targetProgramme !== 'B.E. CSE';
+        const programmeType = isPg ? 'PG' : 'UG';
+        const limitMap = await buildDesignationLimitMap(programmeType, req.sessionId || null);
+        const guideCountMap = await getTeamCountsByGuideIds(
+            internalGuides.map(g => g._id),
+            programmeType,
+            req.sessionId || null
+        );
+
+        // Helper to resolve a user (student or guide) by roll/username, email, or name (also supports "Name (RollNo)")
+        const resolveUser = (rawIdentifier, pool) => {
+            const raw = String(rawIdentifier || '').trim();
+            if (!raw) return { user: null, ambiguous: false };
+            const lower = raw.toLowerCase();
+
+            // Check "Name (Username)" pattern
+            const parenMatch = raw.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+            const parenName = parenMatch ? parenMatch[1].trim().toLowerCase() : null;
+            const parenUser = parenMatch ? parenMatch[2].trim().toLowerCase() : null;
+
+            const exactUsername = pool.filter(u =>
+                (u.username && u.username.toLowerCase() === lower) ||
+                (parenUser && u.username && u.username.toLowerCase() === parenUser)
+            );
+            if (exactUsername.length === 1) return { user: exactUsername[0], ambiguous: false };
+
+            const exactEmail = pool.filter(u => u.email && u.email.toLowerCase() === lower);
+            if (exactEmail.length === 1) return { user: exactEmail[0], ambiguous: false };
+
+            const exactName = pool.filter(u =>
+                (u.name && u.name.trim().toLowerCase() === lower) ||
+                (parenName && u.name && u.name.trim().toLowerCase() === parenName)
+            );
+            if (exactName.length === 1) return { user: exactName[0], ambiguous: false };
+            if (exactName.length > 1) return { user: null, ambiguous: true };
+
+            return { user: null, ambiguous: false };
+        };
+
+        // Track existing team names and student -> team mapping to prevent duplicates/conflicts
+        const existingTeamNames = new Set(
+            allTeams.map(t => (t.teamName || '').trim().toLowerCase()).filter(Boolean)
+        );
+        const studentTeamMap = new Map();
+        allTeams.forEach(t => {
+            if (t.teamLeader) studentTeamMap.set(t.teamLeader.toString(), t.teamName);
+            (t.members || []).forEach(m => studentTeamMap.set(m.toString(), t.teamName));
+        });
+
+        const seenCsvTeamNames = new Set();
+        const seenCsvStudents = new Map(); // studentId -> teamName
+        const validatedRows = [];
+        const errors = [];
+        const warnings = [];
+
+        // Pass 1: Strictly validate every row before writing anything to the database
+        for (let i = 0; i < rows.length; i++) {
+            const row = rows[i];
+            const rowNum = row.rowNumber || (i + 1);
+            const teamName = String(row.teamName || '').trim();
+            const teamLeaderName = String(row.teamLeaderName || '').trim();
+            const membersNames = Array.isArray(row.membersNames)
+                ? row.membersNames.map(m => String(m || '').trim()).filter(Boolean)
+                : [];
+            const guideName = String(row.guideName || '').trim();
+            const reviewPanelName = String(row.reviewPanelName || '').trim();
+            const hasReviewPanelColumn = Boolean(row.hasReviewPanelColumn);
+
+            if (!teamName) {
+                errors.push(`Row ${rowNum}: Team Name is required.`);
+                continue;
+            }
+
+            const teamNameKey = teamName.toLowerCase();
+            if (existingTeamNames.has(teamNameKey)) {
+                errors.push(`Row ${rowNum} (${teamName}): Team "${teamName}" already exists.`);
+                continue;
+            }
+            if (seenCsvTeamNames.has(teamNameKey)) {
+                errors.push(`Row ${rowNum} (${teamName}): Duplicate Team Name "${teamName}" in CSV.`);
+                continue;
+            }
+
+            // 1. Resolve Team Leader
+            if (!teamLeaderName) {
+                errors.push(`Row ${rowNum} (${teamName}): Team Leader Name is required.`);
+                continue;
+            }
+
+            const { user: leaderUser, ambiguous: leaderAmbiguous } = resolveUser(teamLeaderName, allStudents);
+            if (!leaderUser) {
+                errors.push(
+                    leaderAmbiguous
+                        ? `Row ${rowNum} (${teamName}): Team Leader "${teamLeaderName}" matches multiple students; use roll number.`
+                        : `Row ${rowNum} (${teamName}): Team Leader "${teamLeaderName}" not found in ${targetProgramme}.`
+                );
+                continue;
+            }
+
+            const leaderIdStr = leaderUser._id.toString();
+            const existingLeaderTeam = studentTeamMap.get(leaderIdStr);
+            if (existingLeaderTeam) {
+                errors.push(`Row ${rowNum} (${teamName}): Student "${leaderUser.name}" already belongs to team "${existingLeaderTeam}".`);
+                continue;
+            }
+            const csvLeaderTeam = seenCsvStudents.get(leaderIdStr);
+            if (csvLeaderTeam) {
+                errors.push(`Row ${rowNum} (${teamName}): Student "${leaderUser.name}" is already listed in CSV team "${csvLeaderTeam}".`);
+                continue;
+            }
+
+            // 2. Resolve Members
+            const resolvedMemberIds = [];
+            let memberError = null;
+            for (const mName of membersNames) {
+                const { user: mUser, ambiguous: mAmbiguous } = resolveUser(mName, allStudents);
+                if (!mUser) {
+                    memberError = mAmbiguous
+                        ? `Row ${rowNum} (${teamName}): Member "${mName}" matches multiple students; use roll number.`
+                        : `Row ${rowNum} (${teamName}): Member "${mName}" not found in ${targetProgramme}.`;
+                    break;
+                }
+                const mIdStr = mUser._id.toString();
+                if (mIdStr === leaderIdStr) {
+                    continue; // skip if leader was also repeated in members column
+                }
+                const existingMemberTeam = studentTeamMap.get(mIdStr);
+                if (existingMemberTeam) {
+                    memberError = `Row ${rowNum} (${teamName}): Student "${mUser.name}" already belongs to team "${existingMemberTeam}".`;
+                    break;
+                }
+                const csvMemberTeam = seenCsvStudents.get(mIdStr);
+                if (csvMemberTeam) {
+                    memberError = `Row ${rowNum} (${teamName}): Student "${mUser.name}" is already listed in CSV team "${csvMemberTeam}".`;
+                    break;
+                }
+                if (!resolvedMemberIds.some(id => id.toString() === mIdStr)) {
+                    resolvedMemberIds.push(mUser._id);
+                }
+            }
+
+            if (memberError) {
+                errors.push(memberError);
+                continue;
+            }
+
+            // 3. Resolve Guide if provided
+            let resolvedGuide = null;
+            if (guideName && guideName.toLowerCase() !== 'no guide') {
+                const { user: gUser, ambiguous } = resolveUser(guideName, internalGuides);
+                if (!gUser) {
+                    errors.push(
+                        ambiguous
+                            ? `Row ${rowNum} (${teamName}): Guide "${guideName}" matches multiple faculty; please use email/username.`
+                            : `Row ${rowNum} (${teamName}): Guide "${guideName}" not found.`
+                    );
+                    continue;
+                }
+                resolvedGuide = gUser;
+            }
+
+            // 4. Resolve optional Review Panel if column present & value provided
+            let resolvedPanel = null;
+            if (hasReviewPanelColumn && reviewPanelName && reviewPanelName.toLowerCase() !== 'no panel') {
+                resolvedPanel = allReviewPanels.find(p => p.name && p.name.trim().toLowerCase() === reviewPanelName.toLowerCase());
+                if (!resolvedPanel) {
+                    errors.push(`Row ${rowNum} (${teamName}): Review Panel "${reviewPanelName}" not found in ${targetProgramme}.`);
+                    continue;
+                }
+            }
+
+            seenCsvTeamNames.add(teamNameKey);
+            seenCsvStudents.set(leaderIdStr, teamName);
+            resolvedMemberIds.forEach(id => seenCsvStudents.set(id.toString(), teamName));
+
+            validatedRows.push({
+                teamName,
+                leaderUser,
+                resolvedMemberIds,
+                resolvedGuide,
+                resolvedPanel
+            });
+        }
+
+        // If no valid rows remain, return error without saving
+        if (validatedRows.length === 0) {
+            return res.status(400).json({
+                message: errors[0] || 'No valid rows to save.',
+                errors
+            });
+        }
+
+        // Pass 2: Persist only the valid rows
+        let createdCount = 0;
+        for (const item of validatedRows) {
+            const { teamName, leaderUser, resolvedMemberIds, resolvedGuide, resolvedPanel } = item;
+
+            if (resolvedGuide) {
+                const gId = resolvedGuide._id.toString();
+                const currentApprovedCount = guideCountMap.get(gId) || 0;
+                const limitStatus = resolveGuideLimitStatus(resolvedGuide, currentApprovedCount, limitMap);
+                if (limitStatus.teamLimit !== null && currentApprovedCount >= limitStatus.teamLimit) {
+                    warnings.push(
+                        `[${teamName}] Guide ${resolvedGuide.name} exceeds team limit (${currentApprovedCount + 1}/${limitStatus.teamLimit}).`
+                    );
+                }
+                guideCountMap.set(gId, currentApprovedCount + 1);
+            } else if (resolvedPanel) {
+                warnings.push(
+                    `Warning: Review panel "${resolvedPanel.name}" assigned to "${teamName}", but no guide is assigned.`
+                );
+            }
+
+            const newTeam = new Team({
+                teamName,
+                teamLeader: leaderUser._id,
+                members: resolvedMemberIds,
+                memberStatus: resolvedMemberIds.map(id => ({
+                    user: id,
+                    status: 'accepted',
+                    lockApproved: true
+                })),
+                isTeamComplete: true,
+                isLocked: true,
+                guidePreference: resolvedGuide ? resolvedGuide._id : null,
+                status: resolvedGuide ? 'approved' : 'pending',
+                panel: resolvedPanel ? resolvedPanel._id : null,
+                coordinator: resolvedPanel ? resolvedPanel.coordinator : null,
+                programme: targetProgramme,
+                session: req.sessionId || null
+            });
+
+            await newTeam.save();
+
+            if (resolvedPanel) {
+                const assignFilter = { panel: resolvedPanel._id };
+                if (req.sessionId || newTeam.session) assignFilter.session = req.sessionId || newTeam.session;
+                await TeamPanelAssignment.findOneAndUpdate(
+                    assignFilter,
+                    { $addToSet: { teams: newTeam._id }, ...(assignFilter.session ? { session: assignFilter.session } : {}) },
+                    { upsert: true }
+                );
+            }
+
+            createdCount++;
+        }
+
+        const skippedCount = errors.length;
+        res.json({
+            message: `Saved ${createdCount} valid team(s) from CSV${skippedCount ? ` (${skippedCount} invalid row(s) skipped)` : ''}.`,
+            createdCount,
+            updatedCount: 0,
+            skippedCount,
+            errors,
+            warnings
+        });
+    } catch (error) {
+        console.error('Error bulk uploading team-guide CSV:', error);
+        res.status(500).json({ message: error.message || 'Server error while saving CSV allocations' });
+    }
+};

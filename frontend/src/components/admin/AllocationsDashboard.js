@@ -1,26 +1,76 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import axios from 'axios';
-import { toast } from '../../utils/toast';
+import { toast, useToasts } from '../../utils/toast';
 
-const SERVER_API_KEY= process.env.REACT_APP_SERVER_API_KEY ||"http://localhost:3626";
+const SERVER_API_KEY = process.env.REACT_APP_SERVER_API_KEY || "http://localhost:3626";
+
+// Parse a single CSV line respecting quoted fields and escaped quotes ("")
+const parseCsvLine = (line) => {
+    const result = [];
+    let current = '';
+    let inQuotes = false;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inQuotes) {
+            if (ch === '"' && line[i + 1] === '"') {
+                current += '"';
+                i++;
+            } else if (ch === '"') {
+                inQuotes = false;
+            } else {
+                current += ch;
+            }
+        } else {
+            if (ch === '"') {
+                inQuotes = true;
+            } else if (ch === ',') {
+                result.push(current.trim());
+                current = '';
+            } else {
+                current += ch;
+            }
+        }
+    }
+    result.push(current.trim());
+    return result;
+};
+
+const normalizeHeaderKey = (hdr) => String(hdr || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+
+const resolveHeaderIndex = (headers, aliases) => {
+    for (let i = 0; i < headers.length; i++) {
+        if (aliases.includes(normalizeHeaderKey(headers[i]))) {
+            return i;
+        }
+    }
+    return -1;
+};
 
 const AllocationsDashboard = ({ programme }) => {
     const [teams, setTeams] = useState([]);
     const [guides, setGuides] = useState([]);
+    const [students, setStudents] = useState([]);
     const [reviewPanels, setReviewPanels] = useState([]);
     const [vivaPanels, setVivaPanels] = useState([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState('');
     const [message, setMessage] = useState('');
-    
+
     // Unified Modal state for auto-assign alerts and single-save capacity warnings
     const [warningModalOpen, setWarningModalOpen] = useState(false);
     const [warningModalSummary, setWarningModalSummary] = useState({ title: '', message: '', warnings: [] });
     const [autoAssigning, setAutoAssigning] = useState(false);
 
+    // CSV Upload state
+    const csvInputRef = useRef(null);
+    const [csvPreview, setCsvPreview] = useState(null); // { fileName, hasReviewPanelColumn, rows: [] }
+    const [savingCsv, setSavingCsv] = useState(false);
+    const activeToasts = useToasts();
+    const hasOpenErrorPrompt = activeToasts.some(t => t.type === 'error' && !t.isFadingOut);
+
     useEffect(() => {
         if (error) {
-            toast.error(error);
+            toast.error(error, 0); // Stay visible until manually closed
             setError('');
         }
     }, [error]);
@@ -54,23 +104,37 @@ const AllocationsDashboard = ({ programme }) => {
 
     useEffect(() => {
         fetchData();
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [programme]);
+
+    const getEffectiveProgramme = () => {
+        if (programme) return programme;
+        try {
+            const storedUser = JSON.parse(localStorage.getItem('user') || '{}');
+            return storedUser.programme || '';
+        } catch (e) {
+            return '';
+        }
+    };
 
     const fetchData = async () => {
         setLoading(true);
         setError('');
         try {
-            const progParam = programme ? `?programme=${encodeURIComponent(programme)}` : '';
-            const [teamsRes, facultyRes, panelsRes] = await Promise.all([
+            const effectiveProg = getEffectiveProgramme();
+            const progParam = effectiveProg ? `?programme=${encodeURIComponent(effectiveProg)}` : '';
+            const [teamsRes, facultyRes, panelsRes, studentsRes] = await Promise.all([
                 axios.get(`${SERVER_API_KEY}/api/admin/teams${progParam}`, { headers }),
                 axios.get(`${SERVER_API_KEY}/api/auth/faculty`, { headers }),
-                axios.get(`${SERVER_API_KEY}/api/panels${progParam}`, { headers })
+                axios.get(`${SERVER_API_KEY}/api/panels${progParam}`, { headers }),
+                axios.get(`${SERVER_API_KEY}/api/admin/student-list${progParam}`, { headers }).catch(() => ({ data: [] }))
             ]);
 
             const allTeams = teamsRes.data || [];
             setTeams(allTeams);
+            setStudents(studentsRes.data || []);
 
-            const internalGuides = (facultyRes.data || []).filter(f => 
+            const internalGuides = (facultyRes.data || []).filter(f =>
                 f && String(f.memberType).toLowerCase() !== 'external'
             );
             setGuides(internalGuides);
@@ -83,7 +147,7 @@ const AllocationsDashboard = ({ programme }) => {
             const initAllocations = {};
             allTeams.forEach(team => {
                 const teamProg = (team.programme || 'UG').trim().toLowerCase();
-                
+
                 // 1. Validate Guide: Only consider allocated if the guide request is APPROVED by the guide
                 const isApproved = team.status === 'approved';
                 const guideVal = (team.guidePreference && isApproved) ? team.guidePreference._id || team.guidePreference : '';
@@ -130,7 +194,7 @@ const AllocationsDashboard = ({ programme }) => {
         if (!value) return [];
         const lowerVal = value.toLowerCase();
         let options = new Set();
-        
+
         if (field === 'teamName') {
             teams.forEach(t => {
                 if (t.teamName && t.teamName.toLowerCase().includes(lowerVal)) options.add(t.teamName);
@@ -159,7 +223,7 @@ const AllocationsDashboard = ({ programme }) => {
             });
             if ('No Panel'.toLowerCase().includes(lowerVal)) options.add('No Panel');
         }
-        
+
         return Array.from(options).slice(0, 8);
     };
 
@@ -179,7 +243,7 @@ const AllocationsDashboard = ({ programme }) => {
         return teamList.filter(team => {
             const teamAlloc = allocations[team._id] || {};
             const teamNameMatch = !searchFilters.teamName || (team.teamName || '').toLowerCase().includes(searchFilters.teamName.toLowerCase());
-            
+
             let lmMatch = true;
             if (searchFilters.leaderMembers) {
                 const query = searchFilters.leaderMembers.toLowerCase();
@@ -279,7 +343,7 @@ const AllocationsDashboard = ({ programme }) => {
 
     const handleRemove = async (teamId) => {
         if (!window.confirm('Are you sure you want to completely remove and delete this team?')) return;
-        
+
         setError('');
         setMessage('');
         try {
@@ -350,8 +414,8 @@ const AllocationsDashboard = ({ programme }) => {
 
     const updateTooltipPosition = (e) => {
         setTooltipPos({
-            x: e.clientX + 15, 
-            y: e.clientY + 15  
+            x: e.clientX + 15,
+            y: e.clientY + 15
         });
     };
 
@@ -359,28 +423,490 @@ const AllocationsDashboard = ({ programme }) => {
         setHoveredPanel(null);
     };
 
+    // Resolve user by username, email, or name (also supports "Name (RollNo)")
+    const resolveUserFromPool = (rawIdentifier, pool) => {
+        const raw = String(rawIdentifier || '').trim();
+        if (!raw) return { user: null, ambiguous: false };
+        const lower = raw.toLowerCase();
+
+        const parenMatch = raw.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
+        const parenName = parenMatch ? parenMatch[1].trim().toLowerCase() : null;
+        const parenUser = parenMatch ? parenMatch[2].trim().toLowerCase() : null;
+
+        const byUser = pool.filter(u =>
+            (u.username && u.username.toLowerCase() === lower) ||
+            (parenUser && u.username && u.username.toLowerCase() === parenUser)
+        );
+        if (byUser.length === 1) return { user: byUser[0], ambiguous: false };
+
+        const byEmail = pool.filter(u => u.email && u.email.toLowerCase() === lower);
+        if (byEmail.length === 1) return { user: byEmail[0], ambiguous: false };
+
+        const byName = pool.filter(u =>
+            (u.name && u.name.trim().toLowerCase() === lower) ||
+            (parenName && u.name && u.name.trim().toLowerCase() === parenName)
+        );
+        if (byName.length === 1) return { user: byName[0], ambiguous: false };
+        if (byName.length > 1) return { user: null, ambiguous: true };
+
+        return { user: null, ambiguous: false };
+    };
+
+    const handleDownloadCsvTemplate = () => {
+        const templateRows = [
+            'Team Name,Team Leader Name,Members Name,Guide,Review Panel',
+            'Team 1,Alice,"Bob, Caroline",Dr. John Doe,Panel 1',
+            'Team 2,David,,Dr. Lana,'
+        ];
+        const csvContent = templateRows.join('\n');
+        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        const progSlug = getEffectiveProgramme()
+            ? `_${getEffectiveProgramme().replace(/[^a-zA-Z0-9]+/g, '_').toLowerCase()}`
+            : '';
+        link.setAttribute('download', `team_guide_allocations${progSlug}_template.csv`);
+        document.body.appendChild(link);
+        link.click();
+        link.parentNode.removeChild(link);
+        window.URL.revokeObjectURL(url);
+    };
+
+    const handleCsvFileUpload = (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+
+        const reader = new FileReader();
+        reader.onload = (event) => {
+            try {
+                const rawText = String(event.target?.result || '').replace(/^\uFEFF/, '');
+                const lines = rawText.split(/\r?\n/).filter(l => l.trim() !== '');
+                if (lines.length < 2) {
+                    setError('CSV file must contain a header row and at least one data row.');
+                    return;
+                }
+
+                const headersRow = parseCsvLine(lines[0]);
+                const teamNameIdx = resolveHeaderIndex(headersRow, ['teamname', 'team']);
+                const leaderIdx = resolveHeaderIndex(headersRow, ['teamleadername', 'teamleader', 'leadername', 'leader']);
+                const membersIdx = resolveHeaderIndex(headersRow, ['membersname', 'members', 'membernames', 'member']);
+                const guideIdx = resolveHeaderIndex(headersRow, ['guide', 'guidename', 'supervisor']);
+                const panelIdx = resolveHeaderIndex(headersRow, ['reviewpanel', 'reviewpanelname', 'panel', 'panelname']);
+
+                if (teamNameIdx === -1 || leaderIdx === -1 || membersIdx === -1 || guideIdx === -1) {
+                    setError('Invalid CSV headers. Required columns: Team Name, Team Leader Name, Members Name, Guide (Review Panel is optional).');
+                    return;
+                }
+
+                const hasReviewPanelColumn = panelIdx !== -1;
+                const effectiveProg = (getEffectiveProgramme() || 'UG').trim().toLowerCase();
+                const progReviewPanels = reviewPanels.filter(p =>
+                    !p.programme || p.programme.trim().toLowerCase() === effectiveProg
+                );
+
+                // Track existing team names and student memberships across DB teams and CSV rows
+                const existingTeamNames = new Set(
+                    teams.map(t => (t.teamName || '').trim().toLowerCase()).filter(Boolean)
+                );
+                const studentTeamMap = new Map(); // studentId -> teamName
+                const studentNameTeamMap = new Map(); // lowercase name/username -> teamName
+                teams.forEach(t => {
+                    if (t.teamLeader) {
+                        if (t.teamLeader._id) studentTeamMap.set(String(t.teamLeader._id), t.teamName);
+                        if (t.teamLeader.name) studentNameTeamMap.set(t.teamLeader.name.trim().toLowerCase(), t.teamName);
+                        if (t.teamLeader.username) studentNameTeamMap.set(t.teamLeader.username.trim().toLowerCase(), t.teamName);
+                    }
+                    (t.members || []).forEach(m => {
+                        if (!m) return;
+                        if (m._id) studentTeamMap.set(String(m._id), t.teamName);
+                        if (m.name) studentNameTeamMap.set(m.name.trim().toLowerCase(), t.teamName);
+                        if (m.username) studentNameTeamMap.set(m.username.trim().toLowerCase(), t.teamName);
+                    });
+                });
+
+                const seenCsvTeamNames = new Set();
+                const seenCsvStudents = new Map(); // studentId -> teamName
+                const seenCsvStudentTokens = new Map(); // lowercase raw name/roll -> teamName
+
+                const parsedRows = [];
+                for (let i = 1; i < lines.length; i++) {
+                    const cols = parseCsvLine(lines[i]);
+                    if (cols.every(c => !c.trim())) continue;
+
+                    const teamName = (cols[teamNameIdx] || '').trim();
+                    const teamLeaderName = (cols[leaderIdx] || '').trim();
+                    const rawMembersText = (cols[membersIdx] || '').trim();
+                    const membersNames = rawMembersText
+                        ? rawMembersText.split(/[;,]/).map(s => s.trim()).filter(Boolean)
+                        : [];
+                    const guideName = (cols[guideIdx] || '').trim();
+                    const reviewPanelName = hasReviewPanelColumn ? (cols[panelIdx] || '').trim() : '';
+
+                    const rowErrors = [];
+                    const teamNameKey = teamName.toLowerCase();
+                    if (!teamName) {
+                        rowErrors.push('Team Name is required');
+                    } else if (existingTeamNames.has(teamNameKey)) {
+                        rowErrors.push(`Team "${teamName}" already exists`);
+                    } else if (seenCsvTeamNames.has(teamNameKey)) {
+                        rowErrors.push(`Duplicate Team Name "${teamName}" in CSV`);
+                    } else {
+                        seenCsvTeamNames.add(teamNameKey);
+                    }
+
+                    let resolvedGuide = null;
+                    if (guideName && guideName.toLowerCase() !== 'no guide') {
+                        const { user: gUser, ambiguous } = resolveUserFromPool(guideName, guides);
+                        if (!gUser) {
+                            rowErrors.push(ambiguous ? `Multiple guides match "${guideName}"` : `Guide "${guideName}" not found`);
+                        } else {
+                            resolvedGuide = gUser;
+                        }
+                    }
+
+                    let resolvedPanel = null;
+                    if (hasReviewPanelColumn && reviewPanelName && reviewPanelName.toLowerCase() !== 'no panel') {
+                        resolvedPanel = progReviewPanels.find(p =>
+                            (p.name || '').trim().toLowerCase() === reviewPanelName.toLowerCase()
+                        );
+                        if (!resolvedPanel) {
+                            rowErrors.push(`Review Panel "${reviewPanelName}" not found`);
+                        }
+                    }
+
+                    // Validate Team Leader (must be registered in programme/session & not already in any team)
+                    let leaderUser = null;
+                    if (!teamLeaderName) {
+                        rowErrors.push('Team Leader Name is required');
+                    } else if (students.length > 0) {
+                        const resolved = resolveUserFromPool(teamLeaderName, students);
+                        if (!resolved.user) {
+                            rowErrors.push(resolved.ambiguous ? `Multiple students match "${teamLeaderName}"` : `Leader "${teamLeaderName}" not found`);
+                        } else {
+                            leaderUser = resolved.user;
+                            const lId = String(leaderUser._id);
+                            const inOtherTeam = studentTeamMap.get(lId);
+                            const dupCsvTeam = seenCsvStudents.get(lId);
+                            if (inOtherTeam) {
+                                rowErrors.push(`Leader "${leaderUser.name}" already in "${inOtherTeam}"`);
+                            } else if (dupCsvTeam) {
+                                rowErrors.push(`Leader "${leaderUser.name}" duplicated in CSV ("${dupCsvTeam}")`);
+                            } else if (teamName) {
+                                seenCsvStudents.set(lId, teamName);
+                            }
+                        }
+                    } else {
+                        const key = teamLeaderName.toLowerCase();
+                        const inOtherTeam = studentNameTeamMap.get(key);
+                        const dupCsvTeam = seenCsvStudentTokens.get(key);
+                        if (inOtherTeam) {
+                            rowErrors.push(`Leader "${teamLeaderName}" already in "${inOtherTeam}"`);
+                        } else if (dupCsvTeam) {
+                            rowErrors.push(`Leader "${teamLeaderName}" duplicated in CSV ("${dupCsvTeam}")`);
+                        } else if (teamName) {
+                            seenCsvStudentTokens.set(key, teamName);
+                        }
+                    }
+
+                    // Validate Members (must be registered in programme/session & not already in any team)
+                    if (membersNames.length > 0) {
+                        membersNames.forEach(mName => {
+                            if (students.length > 0) {
+                                const resolved = resolveUserFromPool(mName, students);
+                                if (!resolved.user) {
+                                    rowErrors.push(resolved.ambiguous ? `Multiple students match "${mName}"` : `Member "${mName}" not found`);
+                                } else {
+                                    const mUser = resolved.user;
+                                    const mId = String(mUser._id);
+                                    if (leaderUser && mId === String(leaderUser._id)) {
+                                        return;
+                                    }
+                                    const inOtherTeam = studentTeamMap.get(mId);
+                                    const dupCsvTeam = seenCsvStudents.get(mId);
+                                    if (inOtherTeam) {
+                                        rowErrors.push(`Member "${mUser.name}" already in "${inOtherTeam}"`);
+                                    } else if (dupCsvTeam) {
+                                        rowErrors.push(`Member "${mUser.name}" duplicated in CSV ("${dupCsvTeam}")`);
+                                    } else if (teamName) {
+                                        seenCsvStudents.set(mId, teamName);
+                                    }
+                                }
+                            } else {
+                                const key = mName.toLowerCase();
+                                if (key === teamLeaderName.toLowerCase()) return;
+                                const inOtherTeam = studentNameTeamMap.get(key);
+                                const dupCsvTeam = seenCsvStudentTokens.get(key);
+                                if (inOtherTeam) {
+                                    rowErrors.push(`Member "${mName}" already in "${inOtherTeam}"`);
+                                } else if (dupCsvTeam) {
+                                    rowErrors.push(`Member "${mName}" duplicated in CSV ("${dupCsvTeam}")`);
+                                } else if (teamName) {
+                                    seenCsvStudentTokens.set(key, teamName);
+                                }
+                            }
+                        });
+                    }
+
+                    parsedRows.push({
+                        rowNumber: i + 1,
+                        teamName,
+                        teamLeaderName,
+                        membersNames,
+                        rawMembersText,
+                        guideName,
+                        reviewPanelName,
+                        hasReviewPanelColumn,
+                        resolvedGuideName: resolvedGuide?.name || '',
+                        resolvedPanelName: resolvedPanel?.name || '',
+                        errors: rowErrors
+                    });
+                }
+
+                if (parsedRows.length === 0) {
+                    setError('No data rows found in the uploaded CSV file.');
+                    return;
+                }
+
+                setCsvPreview({
+                    fileName: file.name,
+                    hasReviewPanelColumn,
+                    rows: parsedRows
+                });
+
+                const invalidRowsList = parsedRows.filter(r => r.errors.length > 0);
+                const invalidCount = invalidRowsList.length;
+                const validCount = parsedRows.length - invalidCount;
+                if (invalidCount > 0) {
+                    const errorStatements = invalidRowsList.map(
+                        r => `Row ${r.rowNumber} (${r.teamName || 'Unnamed'}): ${r.errors.join('; ')}`
+                    );
+                    setError(`CSV validation issues (${validCount} valid, ${invalidCount} invalid):\n${errorStatements.join('\n')}`);
+                } else {
+                    setMessage(`Loaded ${parsedRows.length} row(s) from "${file.name}". Review the preview below and click Save.`);
+                }
+            } catch (parseErr) {
+                console.error('Error parsing CSV:', parseErr);
+                setError('Failed to parse CSV file. Please check the file format.');
+            }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+    };
+
+    const handleSaveCsvUpload = async () => {
+        if (!csvPreview || !csvPreview.rows.length || hasOpenErrorPrompt) return;
+        const validRows = csvPreview.rows.filter(r => r.errors.length === 0);
+        const invalidRows = csvPreview.rows.filter(r => r.errors.length > 0);
+
+        if (validRows.length === 0) {
+            setError('No valid rows to save. All rows contain existing teams/students or errors.');
+            return;
+        }
+
+        setSavingCsv(true);
+        setError('');
+        setMessage('');
+        try {
+            const payload = {
+                programme: getEffectiveProgramme(),
+                rows: validRows.map(r => ({
+                    rowNumber: r.rowNumber,
+                    teamName: r.teamName,
+                    teamLeaderName: r.teamLeaderName,
+                    membersNames: r.membersNames,
+                    guideName: r.guideName,
+                    reviewPanelName: r.reviewPanelName,
+                    hasReviewPanelColumn: r.hasReviewPanelColumn
+                }))
+            };
+
+            const res = await axios.post(`${SERVER_API_KEY}/api/admin/allocations/bulk-csv`, payload, { headers });
+            const { message: respMsg, warnings = [], errors = [] } = res.data || {};
+            const skippedMessages = invalidRows.map(
+                r => `Row ${r.rowNumber} (${r.teamName || 'Unnamed'}) skipped: ${r.errors.join('; ')}`
+            );
+            const combinedAlerts = [...warnings, ...errors, ...skippedMessages];
+
+            if (combinedAlerts.length > 0) {
+                setWarningModalSummary({
+                    title: 'CSV Upload Saved',
+                    message: invalidRows.length > 0
+                        ? `Saved ${validRows.length} valid row(s); skipped ${invalidRows.length} invalid row(s).`
+                        : (respMsg || 'CSV data processed.'),
+                    warnings: combinedAlerts
+                });
+                setWarningModalOpen(true);
+            } else {
+                setMessage(respMsg || 'CSV allocations saved successfully!');
+            }
+
+            setCsvPreview(null);
+            await fetchData();
+        } catch (err) {
+            console.error('Error saving CSV allocations:', err);
+            const serverMsg = err.response?.data?.message;
+            const status = err.response?.status;
+            setError(
+                serverMsg ||
+                (status === 404
+                    ? 'Bulk CSV save route not found (404). Please restart the backend server and try again.'
+                    : `Failed to save CSV allocations (${status ? `HTTP ${status}` : err.message}).`)
+            );
+        } finally {
+            setSavingCsv(false);
+        }
+    };
+
     if (loading) {
         return <div className="flex justify-center items-center h-64"><div className="text-lg text-gray-600">Loading...</div></div>;
     }
 
+    const validCsvRowsCount = csvPreview ? csvPreview.rows.filter(r => r.errors.length === 0).length : 0;
+    const hasCsvErrors = csvPreview ? csvPreview.rows.some(r => r.errors.length > 0) : false;
+
     return (
         <div className="bg-white p-6 rounded-lg shadow space-y-4 relative">
-            <div className="flex justify-between items-center">
-                <h2 className="text-2xl font-semibold">Allocations Dashboard</h2>
-                <div className="flex space-x-2">
-                    <button 
-                        onClick={handleSaveAll} 
-                        disabled={Object.keys(allocations).filter(teamId => hasChanges(teamId)).length === 0}
-                        className={`px-4 py-2 rounded font-medium transition duration-200 ${
-                            Object.keys(allocations).filter(teamId => hasChanges(teamId)).length > 0
-                                ? 'bg-green-600 hover:bg-green-700 text-white shadow-sm hover:shadow' 
+            <div className="flex flex-col gap-3">
+                <div className="flex justify-between items-center">
+                    <h2 className="text-2xl font-semibold">Allocations Dashboard</h2>
+                    <div className="flex space-x-2">
+                        <button
+                            onClick={handleSaveAll}
+                            disabled={Object.keys(allocations).filter(teamId => hasChanges(teamId)).length === 0}
+                            className={`px-4 py-2 rounded font-medium transition duration-200 ${Object.keys(allocations).filter(teamId => hasChanges(teamId)).length > 0
+                                ? 'bg-green-600 hover:bg-green-700 text-white shadow-sm hover:shadow'
                                 : 'bg-gray-150 text-gray-400 cursor-not-allowed'
-                        }`}
-                    >
-                        Save All Changes ({Object.keys(allocations).filter(teamId => hasChanges(teamId)).length})
-                    </button>
+                                }`}
+                        >
+                            Save All Changes ({Object.keys(allocations).filter(teamId => hasChanges(teamId)).length})
+                        </button>
+                    </div>
+                </div>
+
+                {/* CSV Upload Toolbar below Save All Changes */}
+                <div className="flex flex-wrap items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-lg px-4 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={handleDownloadCsvTemplate}
+                            className="px-3 py-1.5 rounded text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 transition"
+                        >
+                            Download CSV Template
+                        </button>
+                        <input
+                            ref={csvInputRef}
+                            type="file"
+                            accept=".csv"
+                            onChange={handleCsvFileUpload}
+                            className="hidden"
+                        />
+                        <button
+                            type="button"
+                            onClick={() => csvInputRef.current?.click()}
+                            className="px-3 py-1.5 rounded text-xs font-semibold bg-indigo-600 text-white hover:bg-indigo-700 transition shadow-xs"
+                        >
+                            Upload CSV (Bulk Team-Guide)
+                        </button>
+                    </div>
                 </div>
             </div>
+
+            {/* CSV Upload Preview Section (shown after upload before saving to DB) */}
+            {csvPreview && (
+                <div className="border border-[#2c4166] rounded-xl bg-[#162238] p-4 space-y-3 shadow-sm">
+                    <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-b border-[#243554] pb-3">
+                        <div>
+                            <h3 className="text-sm font-bold text-slate-100">
+                                Uploaded CSV Preview: <span className="text-blue-400">{csvPreview.fileName}</span>
+                            </h3>
+                            <p className="text-xs text-slate-400 mt-0.5">
+                                {validCsvRowsCount} of {csvPreview.rows.length} row(s) valid
+                                {!csvPreview.hasReviewPanelColumn && ' · Review Panel column omitted (optional)'}
+                                {hasCsvErrors && (
+                                    <span className="ml-2 text-rose-400 font-semibold">
+                                        · Invalid rows highlighted in red will be skipped on Save
+                                    </span>
+                                )}
+                            </p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                            <button
+                                type="button"
+                                onClick={handleSaveCsvUpload}
+                                disabled={savingCsv || hasOpenErrorPrompt}
+                                title={hasOpenErrorPrompt ? 'Close the error prompt first before saving' : 'Save valid rows'}
+                                className={`px-4 py-1.5 rounded text-xs font-bold transition shadow-xs ${
+                                    savingCsv || hasOpenErrorPrompt
+                                        ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
+                                        : 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer'
+                                }`}
+                            >
+                                {savingCsv ? 'Saving...' : `Save (${validCsvRowsCount})`}
+                            </button>
+                            <button
+                                type="button"
+                                onClick={() => setCsvPreview(null)}
+                                disabled={savingCsv}
+                                className="px-3 py-1.5 rounded text-xs font-semibold bg-[#0d1526] border border-[#2c4166] text-slate-200 hover:bg-[#1e2d4a] transition"
+                            >
+                                Cancel
+                            </button>
+                        </div>
+                    </div>
+
+                    <div className="overflow-x-auto border border-[#243554] rounded-lg bg-[#0d1526] max-h-80 overflow-y-auto">
+                        <table className="min-w-full divide-y divide-[#243554] text-xs">
+                            <thead className="bg-[#111b2e] sticky top-0">
+                                <tr className="text-left font-bold text-blue-200 uppercase tracking-wider">
+                                    <th className="px-3 py-2 text-center w-10">SNo</th>
+                                    <th className="px-3 py-2">Team Name</th>
+                                    <th className="px-3 py-2">Team Leader Name</th>
+                                    <th className="px-3 py-2">Members Name</th>
+                                    <th className="px-3 py-2">Guide</th>
+                                    <th className="px-3 py-2">Review Panel</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-[#1e2d48]">
+                                {csvPreview.rows.map((row, idx) => {
+                                    const isInvalid = row.errors.length > 0;
+                                    return (
+                                        <tr
+                                            key={idx}
+                                            className={
+                                                isInvalid
+                                                    ? 'bg-[#3b1220] hover:bg-[#4a1729]'
+                                                    : 'bg-[#0d1526] hover:bg-[#162238]'
+                                            }
+                                        >
+                                            <td className={`px-3 py-2 text-center font-medium ${isInvalid ? 'text-rose-200' : 'text-blue-300'}`}>
+                                                {idx + 1}
+                                            </td>
+                                            <td className={`px-3 py-2 font-semibold ${isInvalid ? 'text-rose-100' : 'text-slate-100'}`}>
+                                                <span>{row.teamName || '—'}</span>
+                                            </td>
+                                            <td className={`px-3 py-2 ${isInvalid ? 'text-rose-100' : 'text-slate-200'}`}>
+                                                {row.teamLeaderName || '—'}
+                                            </td>
+                                            <td className={`px-3 py-2 ${isInvalid ? 'text-rose-200' : 'text-slate-300'}`}>
+                                                {row.rawMembersText || '—'}
+                                            </td>
+                                            <td className={`px-3 py-2 ${isInvalid ? 'text-rose-100' : 'text-slate-200'}`}>
+                                                {row.resolvedGuideName || row.guideName || '—'}
+                                            </td>
+                                            <td className={`px-3 py-2 ${isInvalid ? 'text-rose-200' : 'text-slate-300'}`}>
+                                                {csvPreview.hasReviewPanelColumn
+                                                    ? (row.resolvedPanelName || row.reviewPanelName || '—')
+                                                    : <span className="text-slate-400 italic">Not in CSV</span>}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            )}
 
 
 
@@ -410,75 +936,75 @@ const AllocationsDashboard = ({ programme }) => {
                             </tr>
                             <tr className="bg-slate-50 border-b border-slate-200">
                                 <th className="px-4 py-2 relative">
-                                    <input 
-                                        type="text" 
-                                        placeholder="Search Team Name" 
-                                        value={searchFilters.teamName} 
+                                    <input
+                                        type="text"
+                                        placeholder="Search Team Name"
+                                        value={searchFilters.teamName}
                                         onChange={(e) => handleFilterChange('teamName', e.target.value)}
-                                        onFocus={() => { if(searchFilters.teamName) handleFilterChange('teamName', searchFilters.teamName); }}
+                                        onFocus={() => { if (searchFilters.teamName) handleFilterChange('teamName', searchFilters.teamName); }}
                                         onBlur={() => setTimeout(() => setActiveSuggestionField(null), 200)}
                                         className="w-full text-xs p-1.5 border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 font-normal"
                                     />
                                     {activeSuggestionField === 'teamName' && suggestions.length > 0 && (
                                         <ul className="absolute z-50 w-[90%] bg-white border border-slate-200 shadow-lg rounded mt-1 max-h-40 overflow-y-auto">
                                             {suggestions.map((s, i) => (
-                                                <li key={i} className="px-3 py-1.5 hover:bg-indigo-50 cursor-pointer text-xs font-normal" onMouseDown={() => { setSearchFilters(p => ({...p, teamName: s})); setActiveSuggestionField(null); }}>{s}</li>
+                                                <li key={i} className="px-3 py-1.5 hover:bg-indigo-50 cursor-pointer text-xs font-normal" onMouseDown={() => { setSearchFilters(p => ({ ...p, teamName: s })); setActiveSuggestionField(null); }}>{s}</li>
                                             ))}
                                         </ul>
                                     )}
                                 </th>
                                 <th colSpan="2" className="px-4 py-2 relative text-center">
                                     <div className="mx-auto w-3/4">
-                                        <input 
-                                            type="text" 
-                                            placeholder="name or roll no" 
-                                            value={searchFilters.leaderMembers} 
+                                        <input
+                                            type="text"
+                                            placeholder="name or roll no"
+                                            value={searchFilters.leaderMembers}
                                             onChange={(e) => handleFilterChange('leaderMembers', e.target.value)}
-                                            onFocus={() => { if(searchFilters.leaderMembers) handleFilterChange('leaderMembers', searchFilters.leaderMembers); }}
+                                            onFocus={() => { if (searchFilters.leaderMembers) handleFilterChange('leaderMembers', searchFilters.leaderMembers); }}
                                             onBlur={() => setTimeout(() => setActiveSuggestionField(null), 200)}
                                             className="w-full text-xs p-1.5 border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 font-normal"
                                         />
                                         {activeSuggestionField === 'leaderMembers' && suggestions.length > 0 && (
                                             <ul className="absolute z-50 w-3/4 bg-white border border-slate-200 shadow-lg rounded mt-1 max-h-40 overflow-y-auto text-left mx-auto left-0 right-0">
                                                 {suggestions.map((s, i) => (
-                                                    <li key={i} className="px-3 py-1.5 hover:bg-indigo-50 cursor-pointer text-xs font-normal" onMouseDown={() => { setSearchFilters(p => ({...p, leaderMembers: s})); setActiveSuggestionField(null); }}>{s}</li>
+                                                    <li key={i} className="px-3 py-1.5 hover:bg-indigo-50 cursor-pointer text-xs font-normal" onMouseDown={() => { setSearchFilters(p => ({ ...p, leaderMembers: s })); setActiveSuggestionField(null); }}>{s}</li>
                                                 ))}
                                             </ul>
                                         )}
                                     </div>
                                 </th>
                                 <th className="px-4 py-2 relative">
-                                    <input 
-                                        type="text" 
-                                        placeholder="Search Guide" 
-                                        value={searchFilters.guide} 
+                                    <input
+                                        type="text"
+                                        placeholder="Search Guide"
+                                        value={searchFilters.guide}
                                         onChange={(e) => handleFilterChange('guide', e.target.value)}
-                                        onFocus={() => { if(searchFilters.guide) handleFilterChange('guide', searchFilters.guide); }}
+                                        onFocus={() => { if (searchFilters.guide) handleFilterChange('guide', searchFilters.guide); }}
                                         onBlur={() => setTimeout(() => setActiveSuggestionField(null), 200)}
                                         className="w-full text-xs p-1.5 border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 font-normal"
                                     />
                                     {activeSuggestionField === 'guide' && suggestions.length > 0 && (
                                         <ul className="absolute z-50 w-[90%] bg-white border border-slate-200 shadow-lg rounded mt-1 max-h-40 overflow-y-auto">
                                             {suggestions.map((s, i) => (
-                                                <li key={i} className="px-3 py-1.5 hover:bg-indigo-50 cursor-pointer text-xs font-normal" onMouseDown={() => { setSearchFilters(p => ({...p, guide: s})); setActiveSuggestionField(null); }}>{s}</li>
+                                                <li key={i} className="px-3 py-1.5 hover:bg-indigo-50 cursor-pointer text-xs font-normal" onMouseDown={() => { setSearchFilters(p => ({ ...p, guide: s })); setActiveSuggestionField(null); }}>{s}</li>
                                             ))}
                                         </ul>
                                     )}
                                 </th>
                                 <th className="px-4 py-2 relative">
-                                    <input 
-                                        type="text" 
-                                        placeholder="Search Review Panel" 
-                                        value={searchFilters.panel} 
+                                    <input
+                                        type="text"
+                                        placeholder="Search Review Panel"
+                                        value={searchFilters.panel}
                                         onChange={(e) => handleFilterChange('panel', e.target.value)}
-                                        onFocus={() => { if(searchFilters.panel) handleFilterChange('panel', searchFilters.panel); }}
+                                        onFocus={() => { if (searchFilters.panel) handleFilterChange('panel', searchFilters.panel); }}
                                         onBlur={() => setTimeout(() => setActiveSuggestionField(null), 200)}
                                         className="w-full text-xs p-1.5 border border-slate-300 rounded focus:outline-none focus:ring-1 focus:ring-indigo-500 font-normal"
                                     />
                                     {activeSuggestionField === 'panel' && suggestions.length > 0 && (
                                         <ul className="absolute z-50 w-[90%] bg-white border border-slate-200 shadow-lg rounded mt-1 max-h-40 overflow-y-auto">
                                             {suggestions.map((s, i) => (
-                                                <li key={i} className="px-3 py-1.5 hover:bg-indigo-50 cursor-pointer text-xs font-normal" onMouseDown={() => { setSearchFilters(p => ({...p, panel: s})); setActiveSuggestionField(null); }}>{s}</li>
+                                                <li key={i} className="px-3 py-1.5 hover:bg-indigo-50 cursor-pointer text-xs font-normal" onMouseDown={() => { setSearchFilters(p => ({ ...p, panel: s })); setActiveSuggestionField(null); }}>{s}</li>
                                             ))}
                                         </ul>
                                     )}
@@ -489,99 +1015,100 @@ const AllocationsDashboard = ({ programme }) => {
                         <tbody className="divide-y divide-slate-200">
                             {applySearchFilters(teams).map(team => {
                                 const currentAlloc = allocations[team._id] || {};
-                                
-                                return (
-                                <tr key={team._id} className="hover:bg-slate-50/50">
-                                    <td className="px-4 py-3.5 font-bold text-slate-900 border-b border-slate-200/60">{team.teamName}</td>
-                                    <td className="px-4 py-3.5 text-sm text-slate-800 border-b border-slate-200/60">{team.teamLeader ? `${team.teamLeader.name}` : '—'}</td>
-                                    <td className="px-4 py-3.5 text-sm text-slate-600 border-b border-slate-200/60">{(team.members || []).map(m => m.name).join(', ') || '—'}</td>
-                                    
-                                    <td className="px-4 py-3.5 border-b border-slate-200/60">
-                                        <select 
-                                            className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                            value={currentAlloc.guideId}
-                                            onChange={(e) => handleAllocationChange(team._id, 'guideId', e.target.value)}
-                                        >
-                                            <option value="">No Guide</option>
-                                            {guides.map(g => (
-                                                <option key={g._id} value={g._id}>{g.name}</option>
-                                            ))}
-                                        </select>
-                                    </td>
-                                    
-                                    <td 
-                                        className="px-4 py-3.5 border-b border-slate-200/60"
-                                        onMouseEnter={(e) => currentAlloc.panelId && handleMouseEnterPanel(e, currentAlloc.panelId, 'review')}
-                                        onMouseMove={currentAlloc.panelId ? updateTooltipPosition : undefined}
-                                        onMouseLeave={handleMouseLeavePanel}
-                                    >
-                                        <select 
-                                            className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                                            value={currentAlloc.panelId}
-                                            onChange={(e) => {
-                                                const val = e.target.value;
-                                                handleAllocationChange(team._id, 'panelId', val);
-                                                handleMouseLeavePanel();
-                                                if (val && !currentAlloc.guideId) {
-                                                    alert(`Warning: You are assigning a review panel to team "${team.teamName || team.teamId}", but no guide is assigned to this team.`);
-                                                }
-                                            }}
-                                        >
-                                            <option value="">No Panel</option>
-                                            {reviewPanels.filter(p => (p.programme || 'UG').trim().toLowerCase() === (team.programme || 'UG').trim().toLowerCase()).map(p => {
-                                                const coordName = p.coordinator ? p.coordinator.name : 'None';
-                                                const membersList = p.members && p.members.length > 0 
-                                                    ? p.members.map(m => m.name).join(', ') 
-                                                    : 'None';
-                                                const nativeTooltip = `Coordinator: ${coordName}\nMembers: ${membersList}`;
 
-                                                return (
-                                                    <option 
-                                                        key={p._id} 
-                                                        value={p._id}
-                                                        title={nativeTooltip}
-                                                    >
-                                                        {p.name}
-                                                    </option>
-                                                );
-                                            })}
-                                        </select>
-                                    </td>
-                                    
-                                    <td className="px-4 py-3.5 text-center border-b border-slate-200/60">
-                                        <div className="flex space-x-3 justify-center items-center h-full">
-                                            {hasChanges(team._id) ? (
-                                                <div className="flex items-center space-x-2">
-                                                    <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-200">
-                                                        Unsaved
-                                                    </span>
-                                                    <button 
-                                                        onClick={() => handleCancel(team._id)} 
-                                                        className="text-gray-500 hover:text-gray-700 text-xs font-semibold underline"
-                                                        title="Revert changes for this team"
-                                                    >
-                                                        Undo
-                                                    </button>
-                                                </div>
-                                            ) : (
-                                                <span className="text-emerald-600 text-xs font-semibold px-3 py-1 flex items-center gap-1 justify-center">
-                                                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
-                                                    Saved
-                                                </span>
-                                            )}
-                                            <button 
-                                                onClick={() => handleRemove(team._id)} 
-                                                className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded"
-                                                title="Completely remove and delete team"
+                                return (
+                                    <tr key={team._id} className="hover:bg-slate-50/50">
+                                        <td className="px-4 py-3.5 font-bold text-slate-900 border-b border-slate-200/60">{team.teamName}</td>
+                                        <td className="px-4 py-3.5 text-sm text-slate-800 border-b border-slate-200/60">{team.teamLeader ? `${team.teamLeader.name}` : '—'}</td>
+                                        <td className="px-4 py-3.5 text-sm text-slate-600 border-b border-slate-200/60">{(team.members || []).map(m => m.name).join(', ') || '—'}</td>
+
+                                        <td className="px-4 py-3.5 border-b border-slate-200/60">
+                                            <select
+                                                className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                value={currentAlloc.guideId}
+                                                onChange={(e) => handleAllocationChange(team._id, 'guideId', e.target.value)}
                                             >
-                                                <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-                                                  <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
-                                                </svg>
-                                            </button>
-                                        </div>
-                                    </td>
-                                </tr>
-                            )})}
+                                                <option value="">No Guide</option>
+                                                {guides.map(g => (
+                                                    <option key={g._id} value={g._id}>{g.name}</option>
+                                                ))}
+                                            </select>
+                                        </td>
+
+                                        <td
+                                            className="px-4 py-3.5 border-b border-slate-200/60"
+                                            onMouseEnter={(e) => currentAlloc.panelId && handleMouseEnterPanel(e, currentAlloc.panelId, 'review')}
+                                            onMouseMove={currentAlloc.panelId ? updateTooltipPosition : undefined}
+                                            onMouseLeave={handleMouseLeavePanel}
+                                        >
+                                            <select
+                                                className="w-full border border-slate-200 rounded-lg px-2.5 py-1.5 text-sm text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                                                value={currentAlloc.panelId}
+                                                onChange={(e) => {
+                                                    const val = e.target.value;
+                                                    handleAllocationChange(team._id, 'panelId', val);
+                                                    handleMouseLeavePanel();
+                                                    if (val && !currentAlloc.guideId) {
+                                                        alert(`Warning: You are assigning a review panel to team "${team.teamName || team.teamId}", but no guide is assigned to this team.`);
+                                                    }
+                                                }}
+                                            >
+                                                <option value="">No Panel</option>
+                                                {reviewPanels.filter(p => (p.programme || 'UG').trim().toLowerCase() === (team.programme || 'UG').trim().toLowerCase()).map(p => {
+                                                    const coordName = p.coordinator ? p.coordinator.name : 'None';
+                                                    const membersList = p.members && p.members.length > 0
+                                                        ? p.members.map(m => m.name).join(', ')
+                                                        : 'None';
+                                                    const nativeTooltip = `Coordinator: ${coordName}\nMembers: ${membersList}`;
+
+                                                    return (
+                                                        <option
+                                                            key={p._id}
+                                                            value={p._id}
+                                                            title={nativeTooltip}
+                                                        >
+                                                            {p.name}
+                                                        </option>
+                                                    );
+                                                })}
+                                            </select>
+                                        </td>
+
+                                        <td className="px-4 py-3.5 text-center border-b border-slate-200/60">
+                                            <div className="flex space-x-3 justify-center items-center h-full">
+                                                {hasChanges(team._id) ? (
+                                                    <div className="flex items-center space-x-2">
+                                                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-yellow-100 text-yellow-800 border border-yellow-200">
+                                                            Unsaved
+                                                        </span>
+                                                        <button
+                                                            onClick={() => handleCancel(team._id)}
+                                                            className="text-gray-500 hover:text-gray-700 text-xs font-semibold underline"
+                                                            title="Revert changes for this team"
+                                                        >
+                                                            Undo
+                                                        </button>
+                                                    </div>
+                                                ) : (
+                                                    <span className="text-emerald-600 text-xs font-semibold px-3 py-1 flex items-center gap-1 justify-center">
+                                                        <span className="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                                        Saved
+                                                    </span>
+                                                )}
+                                                <button
+                                                    onClick={() => handleRemove(team._id)}
+                                                    className="p-1 text-rose-500 hover:text-rose-700 hover:bg-rose-50 rounded"
+                                                    title="Completely remove and delete team"
+                                                >
+                                                    <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                                                        <path fillRule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clipRule="evenodd" />
+                                                    </svg>
+                                                </button>
+                                            </div>
+                                        </td>
+                                    </tr>
+                                )
+                            })}
                         </tbody>
                     </table>
                 </div>
@@ -589,7 +1116,7 @@ const AllocationsDashboard = ({ programme }) => {
 
             {/* Global Tooltip Element */}
             {hoveredPanel && (
-                <div 
+                <div
                     className="fixed z-50 w-64 p-3 bg-gray-800 text-white text-xs rounded shadow-xl pointer-events-none transition-all duration-75"
                     style={{
                         top: `${tooltipPos.y}px`,
@@ -608,7 +1135,7 @@ const AllocationsDashboard = ({ programme }) => {
                     <div className="bg-white p-6 rounded-lg shadow-xl max-w-lg w-full">
                         <h3 className="text-xl font-bold mb-4">{warningModalSummary.title}</h3>
                         <p className="text-gray-700 font-medium mb-4">{warningModalSummary.message}</p>
-                        
+
                         {warningModalSummary.warnings.length > 0 && (
                             <div className="bg-yellow-50 border-l-4 border-yellow-400 p-4 mb-4 max-h-60 overflow-y-auto">
                                 <div className="flex">
@@ -625,9 +1152,9 @@ const AllocationsDashboard = ({ programme }) => {
                                 </div>
                             </div>
                         )}
-                        
+
                         <div className="flex justify-end mt-4">
-                            <button 
+                            <button
                                 onClick={() => setWarningModalOpen(false)}
                                 className="px-4 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700"
                             >

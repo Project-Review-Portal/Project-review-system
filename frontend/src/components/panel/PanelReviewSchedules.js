@@ -216,30 +216,8 @@ const PanelScheduleSection = ({ panel, schedules }) => {
                                             {slotsForDate.map((slot, sIdx) => {
                                                 const hasTeam = !!slot.team && (slot.team.teamName || typeof slot.team === 'string');
                                                 const teamName = slot.team?.teamName || (typeof slot.team === 'string' ? slot.team : 'Free Slot');
+                                                const teamLeaderName = slot.team?.teamLeader?.name || '';
                                                 const guideName = slot.team?.guidePreference?.name || '—';
-
-                                                // Extract team members and roll numbers (username)
-                                                const teamLeader = slot.team?.teamLeader;
-                                                const rawMembers = Array.isArray(slot.team?.members) ? slot.team.members : [];
-                                                const membersWithRoll = [];
-                                                if (teamLeader?.name) {
-                                                    membersWithRoll.push({
-                                                        name: teamLeader.name,
-                                                        rollNo: teamLeader.username || ''
-                                                    });
-                                                }
-                                                rawMembers.forEach(m => {
-                                                    if (!m?.name) return;
-                                                    const isDuplicate = membersWithRoll.some(
-                                                        existing => existing.name === m.name || (m.username && existing.rollNo === m.username)
-                                                    );
-                                                    if (!isDuplicate) {
-                                                        membersWithRoll.push({
-                                                            name: m.name,
-                                                            rollNo: m.username || ''
-                                                        });
-                                                    }
-                                                });
 
                                                 return (
                                                     <div key={sIdx} className="min-w-0 w-full flex flex-col rounded-xl overflow-hidden border border-[#26354d] bg-[#162238] shadow-sm">
@@ -250,38 +228,20 @@ const PanelScheduleSection = ({ panel, schedules }) => {
 
                                                         {/* Card Body */}
                                                         {!hasTeam ? (
-                                                            <div className="flex-1 p-4 bg-emerald-500/10 text-center flex flex-col justify-center items-center min-h-[120px]">
+                                                            <div className="flex-1 p-4 bg-emerald-500/10 text-center flex flex-col justify-center items-center min-h-[110px]">
                                                                 <div className="text-[10px] uppercase font-extrabold text-emerald-300 tracking-wider">
                                                                     FREE SLOT
                                                                 </div>
-                                                                <div className="text-xs text-slate-400 mt-2">
-                                                                    Guide: —
-                                                                </div>
                                                             </div>
                                                         ) : (
-                                                            <div className="flex-1 p-4 text-center flex flex-col justify-between items-center min-h-[120px] min-w-0">
+                                                            <div className="flex-1 p-4 text-center flex flex-col justify-between items-center min-h-[110px] min-w-0">
                                                                 <div className="w-full min-w-0">
-                                                                    <div className="text-[10px] uppercase font-extrabold text-blue-400 tracking-wider">
-                                                                        ASSIGNED TEAM
-                                                                    </div>
-                                                                    <div className="font-bold text-slate-100 text-sm mt-1 break-words" title={teamName}>
+                                                                    <div className="font-bold text-slate-100 text-sm break-words" title={teamName}>
                                                                         {teamName}
                                                                     </div>
-
-                                                                    {membersWithRoll.length > 0 && (
-                                                                        <div className="my-2.5 space-y-1.5 w-full text-center">
-                                                                            {membersWithRoll.map((m, mIdx) => (
-                                                                                <div
-                                                                                    key={mIdx}
-                                                                                    className="text-xs text-slate-300 leading-snug break-words"
-                                                                                    title={`${m.name} ${m.rollNo ? `(${m.rollNo})` : ''}`}
-                                                                                >
-                                                                                    <span className="font-semibold text-slate-100 block">{m.name}</span>
-                                                                                    {m.rollNo && (
-                                                                                        <span className="text-slate-400 font-mono text-[10px] break-all block">({m.rollNo})</span>
-                                                                                    )}
-                                                                                </div>
-                                                                            ))}
+                                                                    {teamLeaderName && (
+                                                                        <div className="text-xs text-slate-300 mt-1.5 break-words" title={`Leader: ${teamLeaderName}`}>
+                                                                            Leader: <span className="font-semibold text-slate-100">{teamLeaderName}</span>
                                                                         </div>
                                                                     )}
                                                                 </div>
