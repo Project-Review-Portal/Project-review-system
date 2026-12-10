@@ -2,14 +2,11 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from '../../utils/toast';
 import SpotlightCard from '../ui/SpotlightCard';
-import AnimatedNumber from '../ui/AnimatedNumber';
 import StatusBadge from '../ui/StatusBadge';
 import { 
   ClockIcon, 
-  UsersIcon, 
   SearchIcon, 
   FilterIcon, 
-  CheckCircleIcon, 
   AlertTriangleIcon,
   ShieldCheckIcon,
   SparklesIcon
@@ -117,13 +114,9 @@ const CoordinatorProjectAttendance = () => {
         return true;
     });
 
-    // Statistical summary
-    const totalStudentsCount = allStudentsList.length;
+    // Statistical filter counts
     const eligibleCount = allStudentsList.filter(s => (s.attendancePercentage || 0) >= 75).length;
-    const shortageCount = totalStudentsCount - eligibleCount;
-    const avgAttendance = totalStudentsCount > 0
-        ? Number((allStudentsList.reduce((acc, s) => acc + (s.attendancePercentage || 0), 0) / totalStudentsCount).toFixed(1))
-        : 0;
+    const shortageCount = allStudentsList.length - eligibleCount;
 
     if (loading) {
         return (
@@ -216,57 +209,6 @@ const CoordinatorProjectAttendance = () => {
                     </div>
                 </form>
             </SpotlightCard>
-
-            {/* Live Metrics Bento Grid */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <SpotlightCard className="p-5">
-                    <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Teams</span>
-                        <UsersIcon className="w-4 h-4 text-slate-400" />
-                    </div>
-                    <div className="text-3xl font-black text-slate-100 mt-2 font-mono tabular-nums">
-                        <AnimatedNumber value={teamsSummary.length} />
-                    </div>
-                    <span className="text-[11px] text-slate-400 font-medium mt-1 block">Active guided groups</span>
-                </SpotlightCard>
-
-                <SpotlightCard className="p-5">
-                    <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Candidates</span>
-                        <UsersIcon className="w-4 h-4 text-slate-400" />
-                    </div>
-                    <div className="text-3xl font-black text-slate-100 mt-2 font-mono tabular-nums">
-                        <AnimatedNumber value={totalStudentsCount} />
-                    </div>
-                    <span className="text-[11px] text-slate-400 font-medium mt-1 block">Enrolled project students</span>
-                </SpotlightCard>
-
-                <SpotlightCard className="p-5">
-                    <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-blue-400 uppercase tracking-wider">Average Attendance</span>
-                        <ClockIcon className="w-4 h-4 text-blue-400" />
-                    </div>
-                    <div className="text-3xl font-black text-blue-300 mt-2 flex items-baseline font-mono tabular-nums">
-                        <AnimatedNumber value={avgAttendance} decimals={1} />
-                        <span className="text-lg font-bold ml-0.5">%</span>
-                    </div>
-                    <span className="text-[11px] text-blue-400/80 font-medium mt-1 block">Cohort mean percentage</span>
-                </SpotlightCard>
-
-                <SpotlightCard className="p-5">
-                    <div className="flex items-center justify-between">
-                        <span className="text-[11px] font-bold text-emerald-400 uppercase tracking-wider">Eligible (&ge;75%)</span>
-                        <CheckCircleIcon className="w-4 h-4 text-emerald-400" />
-                    </div>
-                    <div className="text-3xl font-black text-emerald-300 mt-2 flex items-baseline gap-2 font-mono tabular-nums">
-                        <AnimatedNumber value={eligibleCount} />
-                        <span className="text-xs font-semibold text-rose-400 font-sans">
-                            ({shortageCount} shortage)
-                        </span>
-                    </div>
-                    <span className="text-[11px] text-slate-400 font-medium mt-1 block">Viva exam clearance</span>
-                </SpotlightCard>
-            </div>
 
             {/* Attendance Records Table */}
             <div className="liquid-glass rounded-2xl overflow-hidden">
