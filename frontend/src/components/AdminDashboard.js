@@ -13,6 +13,7 @@ import AdminHome from './admin/AdminHome';
 import GlobalManagement from './admin/GlobalManagement';
 import ProgrammeDashboard from './admin/ProgrammeDashboard';
 import AdminSessionProgrammes from './admin/AdminSessionProgrammes';
+import AdminHelpOverlay from './admin/AdminHelpOverlay';
 import { useSidebar } from '../context/SidebarContext';
 
 const AdminDashboard = () => {
@@ -89,6 +90,7 @@ const AdminDashboard = () => {
                 </div>
             </div>
             </main>
+            <AdminHelpOverlay user={user} />
         </div>
     );
 };
