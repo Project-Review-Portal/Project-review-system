@@ -454,8 +454,8 @@ const AllocationsDashboard = ({ programme }) => {
 
     const handleDownloadCsvTemplate = () => {
         const templateRows = [
-            'Team Name,Team Leader Name,Members Name,Guide,Review Panel',
-            'Team 1,Alice,"Bob, Caroline",Dr. John Doe,Panel 1',
+            'Team Name,Team Leader Name,Members Name,Guide,Review Panel(Optional)',
+            'Team 1,Peter,"Navin, Tom",Dr. Kate,Panel 1',
             'Team 2,David,,Dr. Lana,'
         ];
         const csvContent = templateRows.join('\n');
@@ -836,11 +836,10 @@ const AllocationsDashboard = ({ programme }) => {
                                 onClick={handleSaveCsvUpload}
                                 disabled={savingCsv || hasOpenErrorPrompt}
                                 title={hasOpenErrorPrompt ? 'Close the error prompt first before saving' : 'Save valid rows'}
-                                className={`px-4 py-1.5 rounded text-xs font-bold transition shadow-xs ${
-                                    savingCsv || hasOpenErrorPrompt
+                                className={`px-4 py-1.5 rounded text-xs font-bold transition shadow-xs ${savingCsv || hasOpenErrorPrompt
                                         ? 'bg-slate-700 text-slate-400 cursor-not-allowed'
                                         : 'bg-emerald-600 hover:bg-emerald-500 text-white cursor-pointer'
-                                }`}
+                                    }`}
                             >
                                 {savingCsv ? 'Saving...' : `Save (${validCsvRowsCount})`}
                             </button>

@@ -1084,10 +1084,9 @@ exports.getGuideAssignedPanels = async (req, res) => {
         const panelIds = new Set();
         teams.forEach(t => {
             if (t.panel) panelIds.add(t.panel.toString());
-            if (t.vivaPanel) panelIds.add(t.vivaPanel.toString());
         });
         
-        const panels = await Panel.find({ _id: { $in: Array.from(panelIds) } })
+        const panels = await Panel.find({ _id: { $in: Array.from(panelIds) }, panelType: { $ne: 'viva' } })
             .select('name panelType coordinator members programme session')
             .populate('coordinator', 'name username')
             .populate('members', 'name username');
