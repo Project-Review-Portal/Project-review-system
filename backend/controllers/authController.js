@@ -414,3 +414,62 @@ exports.getReviewSettings = async (req, res) => {
         return res.status(500).json({ message: 'Server error fetching review settings' });
     }
 };
+
+// Dev-only: Verify credential pairs and resolve user display info & role category
+exports.devResolveCredentials = async (req, res) => {
+    if (process.env.NODE_ENV === 'production') {
+        return res.status(404).json({ message: 'Not found' });
+    }
+    try {
+        const { credentials } = req.body;
+        if (!Array.isArray(credentials)) {
+            return res.status(400).json({ message: 'Invalid payload: credentials must be an array' });
+        }
+
+        const resolved = [];
+        const rejected = [];
+
+        for (const item of credentials) {
+            const rawUsername = String(item?.username || '').trim();
+            const rawPassword = item?.password !== undefined && item?.password !== null ? String(item.password) : '';
+
+            if (!rawUsername || !rawPassword) {
+                if (rawUsername) {
+                    rejected.push({ username: rawUsername, reason: 'Missing password' });
+                }
+                continue;
+            }
+
+            const user = await User.findOne({
+                $or: [{ username: rawUsername }, { email: rawUsername }]
+            });
+
+            if (!user) {
+                rejected.push({ username: rawUsername, reason: 'User not found' });
+                continue;
+            }
+
+            const isMatch = await bcrypt.compare(rawPassword, user.password);
+            if (!isMatch) {
+                rejected.push({ username: rawUsername, reason: 'Invalid credentials (incorrect password)' });
+                continue;
+            }
+
+            const primaryRole = (user.roles && user.roles[0]?.role) || user.role;
+            resolved.push({
+                id: user._id,
+                username: user.username,
+                email: user.email || user.username,
+                name: user.name || user.username,
+                role: primaryRole,
+                programme: user.programme || null,
+                password: rawPassword
+            });
+        }
+
+        return res.json({ resolved, rejected });
+    } catch (error) {
+        console.error('Error in devResolveCredentials:', error);
+        return res.status(500).json({ message: 'Server error resolving dev credentials' });
+    }
+};

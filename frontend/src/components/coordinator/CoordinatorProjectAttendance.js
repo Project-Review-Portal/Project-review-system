@@ -7,8 +7,7 @@ import {
   SearchIcon, 
   FilterIcon, 
   AlertTriangleIcon,
-  ShieldCheckIcon,
-  SparklesIcon
+  ShieldCheckIcon
 } from '../ui/Icons';
 
 const SERVER_API_KEY = process.env.REACT_APP_SERVER_API_KEY || 'http://localhost:3626';
@@ -166,7 +165,7 @@ const CoordinatorProjectAttendance = () => {
                     </div>
 
                     <div className="px-5 py-3 rounded-xl bg-blue-500/15 border border-blue-500/35 text-center sm:text-right shadow-xs">
-                        <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider block">Current Benchmark</span>
+                        <span className="text-[10px] font-bold text-blue-400 uppercase tracking-wider block">Max hours</span>
                         <span className="text-2xl font-black text-blue-300 mt-0.5 block font-mono tabular-nums">
                             {configuredHours > 0 ? `${configuredHours} hrs` : 'Not Set'}
                         </span>
@@ -199,10 +198,7 @@ const CoordinatorProjectAttendance = () => {
                                     <span>Saving...</span>
                                 </>
                             ) : (
-                                <>
-                                    <SparklesIcon className="w-3.5 h-3.5 text-blue-200" />
-                                    <span>Upload Benchmark</span>
-                                </>
+                                <span>Upload</span>
                             )}
                         </button>
                     </div>
