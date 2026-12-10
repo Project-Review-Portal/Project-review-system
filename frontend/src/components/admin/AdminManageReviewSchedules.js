@@ -46,7 +46,8 @@ const AdminManageReviewSchedules = ({ programme }) => {
 
     useEffect(() => {
         fetchData();
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [programme]);
 
     const fetchData = async () => {
         try {
@@ -60,11 +61,9 @@ const AdminManageReviewSchedules = ({ programme }) => {
                 axios.get(`${SERVER_API_KEY}/api/auth/review-settings`, { headers: { Authorization: `Bearer ${token}` } })
             ]);
 
-            console.log('Raw Teams Data:', teamsRes.data);
-            console.log('Raw Panels Data:', panelsRes.data);
-
-            setPanels(panelsRes.data);
-            setTeams(teamsRes.data);
+            setPanels(panelsRes.data || []);
+            setTeams(teamsRes.data || []);
+            setSchedules(schedulesRes.data || []);
             setCurrentReviewPeriodStart(reviewPeriodRes.data.startDate || '');
             setCurrentReviewPeriodEnd(reviewPeriodRes.data.endDate || '');
             setSlotTypes(settingsRes.data.validSlotTypes || ['review1', 'review2', 'review3', 'viva']);
@@ -159,20 +158,20 @@ const AdminManageReviewSchedules = ({ programme }) => {
                 {schedules.length === 0 ? (
                     <p>No schedules generated yet. </p>
                 ) : (
-                    <div className="overflow-x-auto">
-                        <table className="min-w-full border border-gray-200 bg-white">
-                            <thead className="bg-gray-100">
+                    <div className="overflow-x-auto rounded-lg border border-[#1e3254]">
+                        <table className="min-w-full bg-[#111b2e]">
+                            <thead className="bg-[#162238]">
                                 <tr>
-                                    <th className="px-3 py-2 border text-left text-sm font-semibold text-gray-700">Review</th>
-                                    <th className="px-3 py-2 border text-left text-sm font-semibold text-gray-700">Type</th>
-                                    <th className="px-3 py-2 border text-left text-sm font-semibold text-gray-700">Team</th>
-                                    <th className="px-3 py-2 border text-left text-sm font-semibold text-gray-700">Panel</th>
-                                    <th className="px-3 py-2 border text-left text-sm font-semibold text-gray-700">Start Time</th>
-                                    <th className="px-3 py-2 border text-left text-sm font-semibold text-gray-700">End Time</th>
-                                    <th className="px-3 py-2 border text-left text-sm font-semibold text-gray-700">Duration</th>
+                                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-blue-200">Review</th>
+                                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-blue-200">Type</th>
+                                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-blue-200">Team</th>
+                                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-blue-200">Panel</th>
+                                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-blue-200">Start Time</th>
+                                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-blue-200">End Time</th>
+                                    <th className="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-blue-200">Duration</th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody className="divide-y divide-[#1e3254]">
                                 {schedules
                                     .filter((schedule) => {
                                         const rawType = (schedule.slotType || schedule.type || '').toString().toLowerCase();
@@ -192,14 +191,14 @@ const AdminManageReviewSchedules = ({ programme }) => {
                                         duration = schedule.duration || 0;
                                     }
                                     return (
-                                        <tr key={schedule._id} className="hover:bg-gray-50">
-                                            <td className="px-3 py-2 border text-sm">{displayName}</td>
-                                            <td className="px-3 py-2 border text-sm">{typeLabel}</td>
-                                            <td className="px-3 py-2 border text-sm">{schedule.team?.teamName || 'N/A'}</td>
-                                            <td className="px-3 py-2 border text-sm">{schedule.panel?.name || 'N/A'}</td>
-                                            <td className="px-3 py-2 border text-sm">{schedule.startTime ? new Date(schedule.startTime).toLocaleString() : 'N/A'}</td>
-                                            <td className="px-3 py-2 border text-sm">{schedule.endTime ? new Date(schedule.endTime).toLocaleString() : 'N/A'}</td>
-                                            <td className="px-3 py-2 border text-sm">{duration ? `${duration} min` : 'N/A'}</td>
+                                        <tr key={schedule._id} className="hover:bg-[#172642] transition-colors">
+                                            <td className="px-4 py-3 text-sm text-slate-100">{displayName}</td>
+                                            <td className="px-4 py-3 text-sm text-blue-200">{typeLabel}</td>
+                                            <td className="px-4 py-3 text-sm text-slate-100">{schedule.team?.teamName || 'N/A'}</td>
+                                            <td className="px-4 py-3 text-sm text-blue-200">{schedule.panel?.name || 'N/A'}</td>
+                                            <td className="px-4 py-3 text-sm text-slate-200">{schedule.startTime ? new Date(schedule.startTime).toLocaleString() : 'N/A'}</td>
+                                            <td className="px-4 py-3 text-sm text-slate-200">{schedule.endTime ? new Date(schedule.endTime).toLocaleString() : 'N/A'}</td>
+                                            <td className="px-4 py-3 text-sm text-blue-300 font-mono">{duration ? `${duration} min` : 'N/A'}</td>
                                         </tr>
                                     );
                                 })}

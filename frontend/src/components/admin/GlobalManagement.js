@@ -15,6 +15,10 @@ const GlobalManagement = () => {
     const storedSessionId = sessionId || localStorage.getItem('selectedSessionId');
     const storedSessionName = localStorage.getItem('selectedSessionName');
 
+    if (sessionId && localStorage.getItem('selectedSessionId') !== sessionId) {
+        localStorage.setItem('selectedSessionId', sessionId);
+    }
+
     const handleBack = () => {
         if (storedSessionId) {
             navigate(`/admin-dashboard/session/${storedSessionId}`);
@@ -66,7 +70,7 @@ const GlobalManagement = () => {
                         </div>
                     </div>
                     <div className="p-4 sm:p-6 bg-[#111b2e]">
-                        <UserManagement globalOnly />
+                        <UserManagement key={`gm-faculty-${storedSessionId || 'default'}`} globalOnly />
                     </div>
                 </section>
             ) : (
@@ -81,7 +85,7 @@ const GlobalManagement = () => {
                         </div>
                     </div>
                     <div className="p-4 sm:p-6 bg-[#111b2e]">
-                        <ProgrammeManagement />
+                        <ProgrammeManagement key={`gm-programmes-${storedSessionId || 'default'}`} sessionId={storedSessionId} />
                     </div>
                 </section>
             )}

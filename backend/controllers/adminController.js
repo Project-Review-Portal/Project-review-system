@@ -895,25 +895,46 @@ exports.getReviewPeriodDates = async (req, res) => {
     }
 };
 
-// Admin: Get review schedules for all panels
+// Admin: Get review schedules for all panels (session & programme scoped)
 exports.getReviewSchedules = async (req, res) => {
     try {
-        // Only return valid scheduled items with existing team and panel
         const query = { status: 'scheduled' };
-        if (req.sessionId) query.session = req.sessionId;
-        let schedules = await TimeTable.find(query)
-            .populate('team', 'teamName')
-            .populate('panel', 'name')
-            .sort({ startTime: 1 });
-        if (req.sessionId && schedules.length === 0) {
-            delete query.session;
-            schedules = await TimeTable.find(query)
-                .populate('team', 'teamName')
-                .populate('panel', 'name')
-                .sort({ startTime: 1 });
+        if (req.sessionId) {
+            query.$or = [{ session: req.sessionId }, { session: null }];
         }
-        // Filter out any entries with missing population (deleted refs)
-        const filtered = schedules.filter(s => s.team && s.panel);
+        const schedules = await TimeTable.find(query)
+            .populate('team', 'teamName programme session')
+            .populate('panel', 'name programme session')
+            .sort({ startTime: 1 });
+
+        const selectedProgramme = req.query.programme || req.headers['x-selected-programme'];
+        const normalizeProg = (val) => {
+            const clean = String(val || '').trim().toLowerCase();
+            if (clean === 'ug' || clean === 'b.e computer science and engineering' || clean === 'b.e. cse') {
+                return 'b.e. cse';
+            }
+            return clean;
+        };
+        const targetProg = selectedProgramme ? normalizeProg(selectedProgramme) : null;
+
+        // Filter to valid scheduled team slots belonging to this session & programme
+        const filtered = schedules.filter(s => {
+            if (!s.team || !s.panel) return false;
+            if (req.sessionId) {
+                const slotSid = s.session ? String(s.session) : null;
+                const teamSid = s.team.session ? String(s.team.session) : null;
+                const panelSid = s.panel.session ? String(s.panel.session) : null;
+                const matchesSession = slotSid === String(req.sessionId)
+                    || (!slotSid && (teamSid === String(req.sessionId) || panelSid === String(req.sessionId)));
+                if (!matchesSession) return false;
+            }
+            if (targetProg) {
+                const prog = normalizeProg(s.team.programme || s.panel.programme);
+                if (prog && prog !== targetProg) return false;
+            }
+            return true;
+        });
+
         res.json(filtered);
     } catch (error) {
         console.error('Error fetching review schedules:', error);

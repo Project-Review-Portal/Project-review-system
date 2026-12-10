@@ -75,11 +75,23 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
         };
     }, [isResizing, setSidebarWidth, setIsResizing]);
 
-    const getNavGroups = () => {
-        const sessionMatch = location.pathname.match(/\/session\/([^/]+)/);
-        const storedSessionId = localStorage.getItem('selectedSessionId');
-        const effectiveSessionId = sessionMatch ? sessionMatch[1] : storedSessionId;
+    const sessionMatch = location.pathname.match(/\/session\/([^/]+)/);
+    const isOnSessionSwitchPage = user?.role === 'admin' && (
+        location.pathname === '/admin-dashboard' ||
+        location.pathname === '/admin-dashboard/' ||
+        location.pathname === '/admin-dashboard/guide-me'
+    );
+    const storedSessionId = localStorage.getItem('selectedSessionId');
+    const effectiveSessionId = sessionMatch ? sessionMatch[1] : (!isOnSessionSwitchPage ? storedSessionId : null);
+    const hasActiveAdminSession = user?.role === 'admin' && Boolean(effectiveSessionId) && !isOnSessionSwitchPage;
 
+    const clearAdminSessionContext = () => {
+        localStorage.removeItem('selectedSessionId');
+        localStorage.removeItem('selectedSessionName');
+        localStorage.removeItem('isSessionReadOnly');
+    };
+
+    const getNavGroups = () => {
         switch (user?.role) {
             case 'student':
                 return [
@@ -168,31 +180,33 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                     groups.push({
                         title: 'Session Control',
                         items: [
-                            { label: 'All Sessions', path: '/admin-dashboard', exact: true, icon: CalendarIcon },
-                            ...(effectiveSessionId
+                            { label: 'All Sessions', path: '/admin-dashboard', exact: true, icon: CalendarIcon, clearSession: true },
+                            ...(hasActiveAdminSession
                                 ? [{ label: 'Session Programmes', path: `/admin-dashboard/session/${effectiveSessionId}`, exact: true, icon: LayersIcon }]
                                 : []),
-                            { label: 'Guide Me', path: '/admin-dashboard/guide-me', icon: ShieldCheckIcon }
+                            { label: 'Guide Me', path: activeProgramme ? `${`/admin-dashboard/programme/${encodeURIComponent(activeProgramme)}`}/guide-me` : '/admin-dashboard/guide-me', icon: ShieldCheckIcon }
                         ]
                     });
                 }
 
-                // Admin Global Management on Left Sidebar
-                groups.push({
-                    title: 'Global Management',
-                    items: [
-                        {
-                            label: 'Global Settings',
-                            path: `${globalBase}?section=faculty`,
-                            basePath: globalBase,
-                            icon: SparklesIcon,
-                            subItems: [
-                                { label: 'Faculty & Designation Limits', path: `${globalBase}?section=faculty`, defaultForBase: true },
-                                { label: 'Programs Offered', path: `${globalBase}?section=programmes` }
-                            ]
-                        }
-                    ]
-                });
+                // Admin Global Management: displayed ONLY when an admin has chosen a specific session (1-to-1 relation)
+                if (hasActiveAdminSession) {
+                    groups.push({
+                        title: 'Global Management',
+                        items: [
+                            {
+                                label: 'Global Settings',
+                                path: `${globalBase}?section=faculty`,
+                                basePath: globalBase,
+                                icon: SparklesIcon,
+                                subItems: [
+                                    { label: 'Faculty & Designation Limits', path: `${globalBase}?section=faculty`, defaultForBase: true },
+                                    { label: 'Programs Offered', path: `${globalBase}?section=programmes` }
+                                ]
+                            }
+                        ]
+                    });
+                }
 
                 return groups;
             }
@@ -266,7 +280,9 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
         }
     }
 
-    const sessionName = localStorage.getItem('selectedSessionName') || 'Current Session';
+    const sessionName = user?.role === 'admin'
+        ? (hasActiveAdminSession ? (localStorage.getItem('selectedSessionName') || 'Selected Session') : 'No Session Selected')
+        : (localStorage.getItem('selectedSessionName') || 'Current Session');
     const isReadOnly = localStorage.getItem('isSessionReadOnly') === 'true';
     const navGroups = getNavGroups();
 
@@ -414,6 +430,9 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                                 }
                                                 return;
                                             }
+                                            if (item.clearSession) {
+                                                clearAdminSessionContext();
+                                            }
                                             setOpenDropdown(null);
                                             navigate(item.path);
                                             setIsMobileOpen(false);
@@ -505,10 +524,11 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                     </button>
                 )}
 
-                {user?.role === 'admin' && location.pathname !== '/admin-dashboard' && (
+                {user?.role === 'admin' && !isOnSessionSwitchPage && (
                     <button
                         onClick={() => {
                             setOpenDropdown(null);
+                            clearAdminSessionContext();
                             navigate('/admin-dashboard');
                             setIsMobileOpen(false);
                         }}
@@ -550,6 +570,9 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                     <div
                         onClick={() => {
                             setOpenDropdown(null);
+                            if (user?.role === 'admin') {
+                                clearAdminSessionContext();
+                            }
                             navigate(getHomePath());
                         }}
                         className="flex items-center gap-2.5 sm:gap-3 cursor-pointer min-w-0"

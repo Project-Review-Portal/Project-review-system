@@ -1,5 +1,5 @@
 import React from 'react';
-import { useParams, useLocation } from 'react-router-dom';
+import { useParams, useLocation, Navigate } from 'react-router-dom';
 import AdminSettings from './AdminSettings';
 import PanelManagement from './PanelManagement';
 import AllocationsDashboard from './AllocationsDashboard';
@@ -59,18 +59,10 @@ const ProgrammeDashboard = () => {
 
             default:
                 return (
-                    <div className="au-card-accent p-6 sm:p-8 mt-2">
-                        <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-blue-400 block mb-1">
-                            Active Programme Workspace
-                        </span>
-                        <h2 className="text-2xl font-bold mb-2 text-slate-100">
-                            {(decodedProgramme === 'UG' || decodedProgramme === 'B.E COMPUTER SCIENCE AND ENGINEERING' || decodedProgramme === 'B.E. CSE') ? 'B.E. CSE Programme' : decodedProgramme}
-                        </h2>
-                        <p className="text-sm text-slate-400">
-                            Welcome to the <strong className="text-slate-100">{decodedProgramme}</strong> programme dashboard.
-                            Use the navigation menu on the left to manage students, settings, review panels, attendance, and schedules.
-                        </p>
-                    </div>
+                    <Navigate
+                        to={`/admin-dashboard/programme/${encodeURIComponent(decodedProgramme)}/user-management`}
+                        replace
+                    />
                 );
         }
     };

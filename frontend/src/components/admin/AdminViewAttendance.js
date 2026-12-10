@@ -115,14 +115,14 @@ const AdminViewAttendance = ({ programme }) => {
     if (loading) return <div className="text-center p-4 text-blue-300">Loading attendance and marks records...</div>;
 
     return (
-        <div className="bg-white p-6 rounded-lg shadow">
-            <h2 className="text-2xl font-bold mb-6">Student Attendance & Marks Overview</h2>
+        <div className="bg-[#111b2e] border border-[#1e3254] p-6 rounded-xl shadow">
+            <h2 className="text-2xl font-bold text-slate-100 mb-6">Student Attendance & Marks Overview</h2>
 
             {studentData.length === 0 ? (
-                <p>No student records found.</p>
+                <p className="text-blue-200/80">No student records found.</p>
             ) : (
-                <div className="overflow-x-auto">
-                    <table className="min-w-full bg-white border border-gray-200">
+                <div className="overflow-x-auto rounded-lg border border-[#1e3254]">
+                    <table className="min-w-full bg-[#111b2e]">
                         <thead>
                             <tr className="bg-[#162238]">
                                 <th className="py-2.5 px-4 text-left text-sm font-semibold text-blue-200">Reg. No.</th>

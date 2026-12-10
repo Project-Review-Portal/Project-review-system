@@ -53,7 +53,7 @@ const AdminSessionProgrammes = () => {
         if (session) {
             localStorage.setItem('selectedSessionName', session.name);
         }
-        navigate(`/admin-dashboard/programme/${encodeURIComponent(progName)}`);
+        navigate(`/admin-dashboard/programme/${encodeURIComponent(progName)}/user-management`);
     };
 
     return (
@@ -63,7 +63,12 @@ const AdminSessionProgrammes = () => {
                 <div>
                     <div className="flex items-center gap-2.5 flex-wrap mb-2">
                         <button
-                            onClick={() => navigate('/admin-dashboard')}
+                            onClick={() => {
+                                localStorage.removeItem('selectedSessionId');
+                                localStorage.removeItem('selectedSessionName');
+                                localStorage.removeItem('isSessionReadOnly');
+                                navigate('/admin-dashboard');
+                            }}
                             className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-200 hover:text-blue-300 bg-[#162238] px-3 py-1.5 rounded-lg border border-[#26354d] transition"
                         >
                             <span>← Back to Sessions</span>

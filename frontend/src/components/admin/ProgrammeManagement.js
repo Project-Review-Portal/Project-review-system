@@ -4,7 +4,7 @@ import { toast } from '../../utils/toast';
 
 const SERVER_API_KEY= process.env.REACT_APP_SERVER_API_KEY ||"http://localhost:3626";
 
-const ProgrammeManagement = () => {
+const ProgrammeManagement = ({ sessionId }) => {
     const [programmes, setProgrammes] = useState([]);
     const [loading, setLoading] = useState(false);
     const [message, setMessage] = useState('');
@@ -27,11 +27,15 @@ const ProgrammeManagement = () => {
     const [csvFileName, setCsvFileName] = useState('');
 
     const token = localStorage.getItem('token');
-    const headers = { Authorization: `Bearer ${token}` };
+    const headers = {
+        Authorization: `Bearer ${token}`,
+        ...(sessionId ? { 'X-Selected-Session': sessionId } : {})
+    };
 
     useEffect(() => {
         fetchProgrammes();
-    }, []);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [sessionId]);
 
     useEffect(() => {
         if (message && messageType === 'success') {
@@ -43,7 +47,8 @@ const ProgrammeManagement = () => {
     const fetchProgrammes = async () => {
         setLoading(true);
         try {
-            const res = await axios.get(`${SERVER_API_KEY}/api/programmes`, { headers });
+            const sessionParam = sessionId ? `?sessionId=${encodeURIComponent(sessionId)}` : '';
+            const res = await axios.get(`${SERVER_API_KEY}/api/programmes${sessionParam}`, { headers });
             setProgrammes(res.data || []);
         } catch (err) {
             setMessage(err.response?.data?.message || 'Error fetching programmes');

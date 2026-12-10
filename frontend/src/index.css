@@ -357,6 +357,17 @@ a.bg-blue-500,
   background-color: rgba(59, 130, 246, 0.22) !important;
 }
 
+.disabled\:bg-gray-300:disabled,
+.disabled\:bg-gray-400:disabled,
+.disabled\:bg-slate-300:disabled,
+.disabled\:bg-indigo-300:disabled,
+.disabled\:bg-emerald-300:disabled,
+.disabled\:bg-green-300:disabled {
+  background-color: #1a2c4e !important;
+  color: #7ca1d6 !important;
+  border-color: #263f6b !important;
+}
+
 .text-indigo-500,
 .text-indigo-600,
 .text-indigo-700,

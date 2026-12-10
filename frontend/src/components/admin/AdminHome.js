@@ -42,6 +42,10 @@ const AdminHome = () => {
     const [submitting, setSubmitting] = useState(false);
 
     useEffect(() => {
+        // Clear any previously selected session context on the session-switching home screen
+        localStorage.removeItem('selectedSessionId');
+        localStorage.removeItem('selectedSessionName');
+        localStorage.removeItem('isSessionReadOnly');
         fetchSessions();
     }, []);
 
