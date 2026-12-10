@@ -234,15 +234,22 @@ exports.updatePanel = async (req, res) => {
         }
         await panel.save();
 
-        const teams = await Team.find({ panel : id });
+        // Keep child viva panels' coordinator / assistantCoordinators in sync with parent review panel
+        if (panel.panelType === 'review' && (coordinator !== undefined || assistantCoordinators !== undefined)) {
+            const vivaSync = {};
+            if (coordinator !== undefined) vivaSync.coordinator = panel.coordinator;
+            if (assistantCoordinators !== undefined) vivaSync.assistantCoordinators = panel.assistantCoordinators;
+            await Panel.updateMany({ parentPanel: id, panelType: 'viva' }, { $set: vivaSync });
+        }
+
+        const memberIds = Array.isArray(members) ? members.map(String) : [];
+        const teams = await Team.find({ panel: id });
         const filteredTeams = teams.filter((t) => {
-            // console.log({ members, coordinator, t : t.guidePreference })
-            return members.includes(t.guidePreference.toString()) || coordinator === t.guidePreference.toString()
-        }).map((t) => t._id) 
-        console.log('---------------------------<<')
-        // console.log(await Team.find({ _id : { $in : filteredTeams._id} }))
-        // console.log({f : filteredTeams})
-        await Team.updateMany({ _id : { $in : filteredTeams} }, { $set : { panel : null}})
+            if (!t.guidePreference) return false;
+            const guideId = t.guidePreference.toString();
+            return memberIds.includes(guideId) || String(coordinator) === guideId;
+        }).map((t) => t._id);
+        await Team.updateMany({ _id: { $in: filteredTeams } }, { $set: { panel: null } });
 
         res.json({ message: 'Panel updated successfully!', panel });
     } catch (error) {
@@ -259,6 +266,13 @@ exports.deletePanel = async (req, res) => {
         const panel = await Panel.findById(id);
         if (!panel) {
             return res.status(404).json({ message: 'Panel not found.' });
+        }
+
+        // Cascade delete any child viva panels under this review panel
+        const childVivaPanels = await Panel.find({ parentPanel: id }).select('_id');
+        if (childVivaPanels.length > 0) {
+            const childVivaIds = childVivaPanels.map(p => p._id);
+            await Panel.deleteMany({ _id: { $in: childVivaIds } });
         }
 
         await Panel.deleteOne({ _id: id });

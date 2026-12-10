@@ -61,8 +61,8 @@ const getUserActiveRoles = async (userId, sessionId = null) => {
             activeRoles.push({ role: 'panel', team: null, programme: prog });
         }
 
-        // 3. Coordinator role: Check if user is coordinator dynamically via Panel or directly on Team
-        const coordinatorPanels = await Panel.find({ coordinator: userId, ...sessionQuery }).select('_id programme');
+        // 3. Coordinator role: Check if user is coordinator dynamically via Review Panel or directly on Team
+        const coordinatorPanels = await Panel.find({ coordinator: userId, panelType: 'review', ...sessionQuery }).select('_id programme');
         const coordinatorProgrammes = new Set();
         for (const p of coordinatorPanels) {
             if (p.programme) coordinatorProgrammes.add(p.programme);
@@ -85,8 +85,8 @@ const getUserActiveRoles = async (userId, sessionId = null) => {
             activeRoles.push({ role: 'coordinator', team: null, programme: prog });
         }
 
-        // 4. Assistant Coordinator role: Check if user is assistant coordinator dynamically
-        const asstCoordinatorPanels = await Panel.find({ assistantCoordinators: userId, ...sessionQuery }).select('_id programme');
+        // 4. Assistant Coordinator role: Check if user is assistant coordinator dynamically via Review Panel
+        const asstCoordinatorPanels = await Panel.find({ assistantCoordinators: userId, panelType: 'review', ...sessionQuery }).select('_id programme');
         const asstCoordinatorProgrammes = new Set();
         for (const p of asstCoordinatorPanels) {
             if (p.programme) asstCoordinatorProgrammes.add(p.programme);
@@ -101,27 +101,6 @@ const getUserActiveRoles = async (userId, sessionId = null) => {
         }
         for (const prog of asstCoordinatorProgrammes) {
             activeRoles.push({ role: 'assistant coordinator', team: null, programme: prog });
-        }
-
-        // Fallback: Check static roles in database
-        const staticUser = await User.findById(userId).select('roles');
-        if (staticUser && staticUser.roles) {
-            const hasCoord = staticUser.roles.some(r => r.role === 'coordinator');
-            if (hasCoord) {
-                for (const progName of programmeNames) {
-                    if (!coordinatorProgrammes.has(progName)) {
-                        activeRoles.push({ role: 'coordinator', team: null, programme: progName });
-                    }
-                }
-            }
-            const hasAsstCoord = staticUser.roles.some(r => r.role === 'assistant coordinator');
-            if (hasAsstCoord) {
-                for (const progName of programmeNames) {
-                    if (!asstCoordinatorProgrammes.has(progName)) {
-                        activeRoles.push({ role: 'assistant coordinator', team: null, programme: progName });
-                    }
-                }
-            }
         }
 
         return activeRoles;
