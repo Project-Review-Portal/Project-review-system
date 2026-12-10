@@ -7,8 +7,7 @@ import {
   SearchIcon, 
   FilterIcon, 
   AlertTriangleIcon,
-  ShieldCheckIcon,
-  SparklesIcon
+  ShieldCheckIcon
 } from '../ui/Icons';
 
 const SERVER_API_KEY = process.env.REACT_APP_SERVER_API_KEY || 'http://localhost:3626';
@@ -199,10 +198,7 @@ const CoordinatorProjectAttendance = () => {
                                     <span>Saving...</span>
                                 </>
                             ) : (
-                                <>
-                                    <SparklesIcon className="w-3.5 h-3.5 text-blue-200" />
-                                    <span>Upload Benchmark</span>
-                                </>
+                                <span>Upload</span>
                             )}
                         </button>
                     </div>
