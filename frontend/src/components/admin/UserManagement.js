@@ -488,11 +488,12 @@ const UserManagement = ({ programme, globalOnly, studentsOnly }) => {
     const updateFaculty = async (index) => {
         setLoading(true);
         try {
-            const response = await axios.put(`${SERVER_API_KEY}/api/admin/update-faculty/${facultyData[index].email_id}`, 
+            await axios.put(`${SERVER_API_KEY}/api/admin/update-faculty/${facultyData[index].email_id}`, 
                 facultyData[index], { headers });
+            setEditingFaculty(null);
+            await fetchFacultyList();
             setMessage('Faculty member updated successfully');
             setMessageType('success');
-            setEditingFaculty(null);
         } catch (error) {
             setMessage(error.response?.data?.message || 'Error updating faculty member');
             setMessageType('error');
