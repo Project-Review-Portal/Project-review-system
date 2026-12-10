@@ -749,8 +749,9 @@ const CoordinatorReviewSchedule = () => {
 
                             {!hasTeam ? (
                               <div className="flex-1 p-3 bg-emerald-500/10 text-center flex flex-col justify-between items-center min-h-[110px]">
-                                <div className="text-[10px] uppercase font-extrabold text-emerald-300 tracking-wider">Free Slot</div>
-                                <div className="text-[10px] text-slate-400 my-1">Supervisor: —</div>
+                                <div className="flex-1 flex items-center justify-center">
+                                  <div className="text-[10px] uppercase font-extrabold text-emerald-300 tracking-wider">Free Slot</div>
+                                </div>
                                 <div className="flex gap-1.5 w-full mt-2">
                                   {activeAssigningSlotId === slot._id ? (
                                     <div className="flex flex-col gap-1.5 w-full bg-[#0d1526] p-1.5 border border-[#26354d] rounded">
@@ -815,7 +816,6 @@ const CoordinatorReviewSchedule = () => {
                             ) : (
                               <div className="flex-1 p-3 bg-blue-500/15 text-center flex flex-col justify-between items-center min-h-[110px] min-w-0">
                                 <div className="w-full min-w-0">
-                                  <div className="text-[10px] uppercase font-extrabold text-blue-400 tracking-wider">Assigned Team</div>
                                   <div className="font-bold text-slate-100 text-xs mt-1 break-words" title={teamName}>{teamName}</div>
                                   <div className="text-[10px] text-blue-300 font-semibold mt-0.5 break-words" title={`Supervisor: ${supervisorName}`}>Supervisor: {supervisorName}</div>
                                 </div>

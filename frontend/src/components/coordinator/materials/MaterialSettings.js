@@ -51,7 +51,7 @@ const MaterialSettings = () => {
         };
     };
 
-    // Fetch panels coordinated by this user
+    // Fetch panels coordinated by this user and resolve the active panel from the side menu
     const fetchPanels = async () => {
         try {
             const token = localStorage.getItem('token');
@@ -59,14 +59,26 @@ const MaterialSettings = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             if (res.data.hasPanel) {
-                const panelList = Array.isArray(res.data.panels) ? res.data.panels : [res.data.panel];
-                setPanels(panelList.filter(Boolean));
-                if (panelList.length > 0) {
-                    setSelectedPanelId(panelList[0]._id);
+                const panelList = (Array.isArray(res.data.panels) ? res.data.panels : [res.data.panel]).filter(Boolean);
+                setPanels(panelList);
+                const activeStoredPanelId = localStorage.getItem('selectedPanelId');
+                const matchedPanel = panelList.find(p => p._id === activeStoredPanelId);
+                const activePanel = matchedPanel || res.data.panel || panelList[0];
+                if (activePanel) {
+                    setSelectedPanelId(activePanel._id);
+                    if (!activeStoredPanelId || activeStoredPanelId !== activePanel._id) {
+                        localStorage.setItem('selectedPanelId', activePanel._id);
+                        localStorage.setItem('selectedPanelName', activePanel.name);
+                    }
+                } else {
+                    setLoading(false);
                 }
+            } else {
+                setLoading(false);
             }
         } catch (error) {
             console.error('Error fetching panels', error);
+            setLoading(false);
         }
     };
 
@@ -179,6 +191,9 @@ const MaterialSettings = () => {
         return <div className="p-6 text-gray-500 text-sm">Loading...</div>;
     }
 
+    const activePanel = panels.find(p => p._id === selectedPanelId) || panels[0] || null;
+    const activePanelName = activePanel?.name || localStorage.getItem('selectedPanelName') || '';
+
     return (
         <div className="bg-white p-6 rounded-lg shadow mb-6">
             <h2 className="text-xl font-semibold mb-1">Material Request Settings</h2>
@@ -190,28 +205,12 @@ const MaterialSettings = () => {
                 </div>
             )}
             
-            <p className="mb-4 text-gray-500 text-sm">Specify the documents you require from teams in your panel.</p>
+            <p className="mb-4 text-gray-500 text-sm">Specify the documents you require from teams in your active panel.</p>
 
-            {/* Panel Selector Section from HEAD */}
-            {panels.length > 1 && (
-                <div className="mb-5 flex items-center space-x-3">
-                    <label className="text-sm font-medium text-gray-700">Panel:</label>
-                    <select
-                        id="panel-selector"
-                        value={selectedPanelId}
-                        onChange={(e) => setSelectedPanelId(e.target.value)}
-                        className="border rounded-md px-3 py-1.5 text-sm bg-white text-gray-700 focus:ring-2 focus:ring-indigo-400 focus:outline-none"
-                    >
-                        {panels.map(p => (
-                            <option key={p._id} value={p._id}>{p.name}</option>
-                        ))}
-                    </select>
-                    <span className="text-xs text-gray-400">(Settings below are specific to the selected panel)</span>
-                </div>
-            )}
-            {panels.length === 1 && (
+            {/* Active Panel Indicator (controlled via side menu) */}
+            {activePanelName && (
                 <div className="mb-4 text-sm text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-2 rounded">
-                    🏛️ Settings for panel: <strong>{panels[0].name}</strong>
+                    🏛️ Settings for panel: <strong>{activePanelName}</strong>
                 </div>
             )}
 

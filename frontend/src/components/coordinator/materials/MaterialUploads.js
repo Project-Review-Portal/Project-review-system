@@ -181,6 +181,14 @@ const UploadActionCard = ({ setting, upload, onAction, onDownload }) => {
     );
 };
 
+const normalizeProgKey = (prog) => {
+    const clean = (prog || 'UG').toString().trim().toLowerCase();
+    if (clean === 'ug' || clean === 'b.e computer science and engineering') {
+        return 'b.e. cse';
+    }
+    return clean;
+};
+
 // Main MaterialUploads Component matching Layout Variant 2 UI exactly
 const MaterialUploads = () => {
     const [teams, setTeams] = useState([]);
@@ -189,8 +197,12 @@ const MaterialUploads = () => {
     const [loading, setLoading] = useState(true);
     const [filterType, setFilterType] = useState('all'); // 'all' | 'uploaded' | 'not_uploaded'
 
+    const activePanelId = localStorage.getItem('selectedPanelId') || '';
+    const activePanelName = localStorage.getItem('selectedPanelName') || teams[0]?.panel?.name || '';
+
     useEffect(() => {
         fetchData();
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
     const fetchData = async () => {
@@ -208,14 +220,25 @@ const MaterialUploads = () => {
                 } catch (_) {}
             }
 
-            const res = await axios.get(`${SERVER_API_KEY}/api/materials/review/teams`, {
+            const url = activePanelId
+                ? `${SERVER_API_KEY}/api/materials/review/teams?panelId=${encodeURIComponent(activePanelId)}`
+                : `${SERVER_API_KEY}/api/materials/review/teams`;
+
+            const res = await axios.get(url, {
                 headers: { 
                     Authorization: `Bearer ${token}`,
                     programme: userProgramme,
                     role: userRole
                 }
             });
-            setTeams(res.data.teams || []);
+            let fetchedTeams = res.data.teams || [];
+            if (activePanelId) {
+                fetchedTeams = fetchedTeams.filter(t => {
+                    const tPanelId = (t.panel?._id || t.panel || '').toString();
+                    return !tPanelId || tPanelId === activePanelId;
+                });
+            }
+            setTeams(fetchedTeams);
             setSettings(res.data.settings || []);
             setUploads(res.data.uploads || []);
         } catch (error) {
@@ -295,39 +318,39 @@ const MaterialUploads = () => {
         return map;
     }, [uploads]);
 
+    // Match settings strictly by programme AND panel (so Panel 2 requirements never show for Panel 1)
+    const getSettingsForTeam = (team) => {
+        const teamProg = normalizeProgKey(team.programme || 'UG');
+        const teamPanelId = (team.panel?._id || team.panel || activePanelId || '').toString();
+        return settings.filter(s => {
+            if (normalizeProgKey(s.programme) !== teamProg) return false;
+            if (!s.panel) return true; // legacy setting without panel
+            const settingPanelId = (s.panel?._id || s.panel).toString();
+            return teamPanelId ? settingPanelId === teamPanelId : false;
+        });
+    };
+
     // Filter teams based on selected filter layout options
     const filteredTeams = useMemo(() => {
         return teams.filter(team => {
-            const teamSettings = settings.filter(s => s.programme === (team.programme || 'UG'));
+            const teamSettings = getSettingsForTeam(team);
             const hasAnyUpload = teamSettings.some(setting => !!uploadMap[`${team._id}_${setting._id}`]);
 
             if (filterType === 'uploaded') return hasAnyUpload;
             if (filterType === 'not_uploaded') return !hasAnyUpload;
             return true;
         });
-    }, [teams, settings, uploadMap, filterType]);
-
-    // Matrix computation structure mapping groups sequentially
-    const grouped = useMemo(() => {
-        const data = {};
-        filteredTeams.forEach(team => {
-            const prog = team.programme || 'Unknown Programme';
-            const panelName = team.panel?.name || 'Unassigned Panel';
-            if (!data[prog]) data[prog] = {};
-            if (!data[prog][panelName]) data[prog][panelName] = [];
-            data[prog][panelName].push(team);
-        });
-        return data;
-    }, [filteredTeams]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [teams, settings, uploadMap, filterType, activePanelId]);
 
     if (loading) return <div className="bg-white p-6 rounded-lg shadow mb-6 mx-4 mt-4 text-center font-medium text-gray-500">Loading...</div>;
 
     return (
         <div className="bg-white p-6 rounded-lg shadow mb-6 mx-4 mt-4">
-            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-gray-100 pb-4 mb-6">
+            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-gray-100 pb-4 mb-5">
                 <div>
                     <h2 className="text-xl font-semibold text-gray-800">Team Document Uploads Review</h2>
-                    <p className="text-xs text-gray-500 mt-0.5">Manage and audit team artifact requirements.</p>
+                    <p className="text-xs text-gray-500 mt-0.5">Manage and audit team artifact requirements for your active panel.</p>
                 </div>
                 
                 {/* Unified Selection Filter UI Element */}
@@ -346,62 +369,50 @@ const MaterialUploads = () => {
                 </div>
             </div>
 
+            {activePanelName && (
+                <div className="mb-5 text-sm text-indigo-700 bg-indigo-50 border border-indigo-100 px-3 py-2 rounded">
+                    🏛️ Team uploads for panel: <strong>{activePanelName}</strong>
+                </div>
+            )}
+
             {filteredTeams.length === 0 ? (
                 <p className="text-sm text-gray-500 italic p-4 bg-gray-50 rounded text-center">
                     No teams found matching the selected filter layout.
                 </p>
             ) : (
-                <div className="space-y-8">
-                    {Object.keys(grouped).map(prog => (
-                        <div key={prog} className="mb-8">
-                            <h2 className="text-2xl font-bold border-b-2 border-indigo-200 pb-2 mb-6 text-indigo-800">
-                                {prog}
-                            </h2>
-                            {Object.keys(grouped[prog]).map(panelName => (
-                                <div key={panelName} className="mb-6 ml-4">
-                                    <h3 className="text-xl font-semibold text-gray-700 mb-4 bg-gray-100 p-2 rounded">
-                                        Panel: {panelName}
-                                    </h3>
-                                    <div className="space-y-6">
-                                        {grouped[prog][panelName].map(team => {
-                                            const filteredSettings = settings.filter(s => 
-                                                s.programme?.toLowerCase() === (team.programme || 'UG').toLowerCase()
-                                            );
-                                            
-                                            return (
-                                                <div key={team._id} className="border border-indigo-100 p-4 rounded bg-gray-50 shadow-sm ml-4">
-                                                    <h4 className="text-lg font-medium text-indigo-700 mb-4 flex items-center">
-                                                        <span className="bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded mr-2">TEAM</span>
-                                                        {team.teamName || 'Unnamed Team'}
-                                                    </h4>
-                                                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                                                        {filteredSettings.map(setting => {
-                                                            const upload = uploadMap[`${team._id}_${setting._id}`];
-                                                            
-                                                            return (
-                                                                <UploadActionCard 
-                                                                    key={setting._id}
-                                                                    setting={setting}
-                                                                    upload={upload}
-                                                                    onAction={handleAction}
-                                                                    onDownload={handleDownload}
-                                                                />
-                                                            );
-                                                        })}
-                                                        {filteredSettings.length === 0 && (
-                                                            <div className="text-gray-500 italic text-sm p-4 col-span-3">
-                                                                No materials configured for this team's programme.
-                                                            </div>
-                                                        )}
-                                                    </div>
-                                                </div>
-                                            );
-                                        })}
-                                    </div>
+                <div className="space-y-6">
+                    {filteredTeams.map(team => {
+                        const filteredSettings = getSettingsForTeam(team);
+
+                        return (
+                            <div key={team._id} className="border border-indigo-100 p-4 rounded bg-gray-50 shadow-sm">
+                                <h4 className="text-lg font-medium text-indigo-700 mb-4 flex items-center">
+                                    <span className="bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded mr-2">TEAM</span>
+                                    {team.teamName || 'Unnamed Team'}
+                                </h4>
+                                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                                    {filteredSettings.map(setting => {
+                                        const upload = uploadMap[`${team._id}_${setting._id}`];
+
+                                        return (
+                                            <UploadActionCard 
+                                                key={setting._id}
+                                                setting={setting}
+                                                upload={upload}
+                                                onAction={handleAction}
+                                                onDownload={handleDownload}
+                                            />
+                                        );
+                                    })}
+                                    {filteredSettings.length === 0 && (
+                                        <div className="text-gray-500 italic text-sm p-4 col-span-3">
+                                            No materials configured for this panel.
+                                        </div>
+                                    )}
                                 </div>
-                            ))}
-                        </div>
-                    ))}
+                            </div>
+                        );
+                    })}
                 </div>
             )}
         </div>

@@ -1,5 +1,6 @@
 const path = require('path');
 const fs = require('fs');
+const mongoose = require('mongoose');
 const MaterialSetting = require('../models/MaterialSetting');
 const FinalReport = require('../models/FinalReport');
 const Panel = require('../models/Panel');
@@ -33,18 +34,29 @@ const normalizeProgramme = (prog) => {
 exports.getMaterialSettings = async (req, res) => {
     try {
         const userId = req.user.id;
-        const programme = req.headers['programme'] || req.user.programme || 'UG';
-        const { panelId } = req.query;
+        const rawProgramme = req.headers['programme'] || req.headers['x-selected-programme'] || req.user.programme || 'UG';
+        const programme = normalizeProgramme(rawProgramme);
+        const panelId = req.query.panelId || req.headers['x-selected-panel-id'];
 
         const sessionFilter = req.sessionId ? { session: req.sessionId } : {};
         const query = {
-            createdBy: userId,
             programme: programmeRegex(programme),
             ...sessionFilter
         };
 
-        if (panelId) {
-            query.panel = panelId;
+        if (panelId && mongoose.Types.ObjectId.isValid(panelId)) {
+            const panelDoc = await Panel.findOne({
+                _id: panelId,
+                $or: [{ coordinator: userId }, { assistantCoordinators: userId }]
+            });
+            if (panelDoc) {
+                query.panel = panelDoc._id;
+            } else {
+                query.createdBy = userId;
+                query.panel = panelId;
+            }
+        } else {
+            query.createdBy = userId;
         }
 
         const settings = await MaterialSetting.find(query).populate('panel', 'name');
@@ -64,7 +76,7 @@ exports.createMaterialSetting = async (req, res) => {
     try {
         const { name, fileType, isRequired, panelId } = req.body;
         const userId = req.user.id;
-        const rawProgramme = req.headers['programme'] || req.user.programme;
+        const rawProgramme = req.headers['programme'] || req.headers['x-selected-programme'] || req.user.programme;
         const programme = normalizeProgramme(rawProgramme);
 
         // Normalise fileType — always store as an array of lowercase strings
@@ -75,12 +87,14 @@ exports.createMaterialSetting = async (req, res) => {
                 : [];
 
         const sessionFilter = req.sessionId ? { session: req.sessionId } : {};
-        let resolvedPanelId = panelId || null;
+        const headerPanelId = req.headers['x-selected-panel-id'];
+        let resolvedPanelId = panelId || (headerPanelId && mongoose.Types.ObjectId.isValid(headerPanelId) ? headerPanelId : null);
 
         // If no panelId provided, auto-lookup the coordinator's panel for this programme
         if (!resolvedPanelId) {
             const panel = await Panel.findOne({
-                coordinator: userId,
+                $or: [{ coordinator: userId }, { assistantCoordinators: userId }],
+                panelType: { $ne: 'viva' },
                 programme: programmeRegex(programme),
                 ...sessionFilter
             });
@@ -202,21 +216,23 @@ exports.getStudentRequirements = async (req, res) => {
             settings = await MaterialSetting.find({
                 createdBy: team.panel.coordinator,
                 panel: team.panel._id,
-                programme: programmeRegex(team.programme || 'UG'),
+                programme: programmeRegex(normalizeProgramme(team.programme || 'UG')),
                 ...sessionFilter
             });
 
-            // Fallback: if no panel-specific settings, get all settings by coordinator for programme
+            // Fallback: only include legacy coordinator settings that have no specific panel assigned (panel: null)
             if (settings.length === 0) {
                 settings = await MaterialSetting.find({
                     createdBy: team.panel.coordinator,
-                    programme: programmeRegex(team.programme || 'UG'),
+                    $or: [{ panel: null }, { panel: { $exists: false } }],
+                    programme: programmeRegex(normalizeProgramme(team.programme || 'UG')),
                     ...sessionFilter
                 });
             }
         } else {
-            // No panel assigned yet — try to find settings by programme only
+            // No panel assigned yet — try to find settings without a specific panel for programme only
             settings = await MaterialSetting.find({
+                $or: [{ panel: null }, { panel: { $exists: false } }],
                 programme: programmeRegex(normalizeProgramme(team.programme)),
                 ...sessionFilter
             });
@@ -361,19 +377,21 @@ exports.submitMaterials = async (req, res) => {
             settings = await MaterialSetting.find({
                 createdBy: team.panel.coordinator,
                 panel: team.panel._id,
-                programme: programmeRegex(team.programme || 'UG'),
+                programme: programmeRegex(normalizeProgramme(team.programme || 'UG')),
                 ...sessionFilter
             });
             if (settings.length === 0) {
                 settings = await MaterialSetting.find({
                     createdBy: team.panel.coordinator,
-                    programme: programmeRegex(team.programme || 'UG'),
+                    $or: [{ panel: null }, { panel: { $exists: false } }],
+                    programme: programmeRegex(normalizeProgramme(team.programme || 'UG')),
                     ...sessionFilter
                 });
             }
         } else {
             settings = await MaterialSetting.find({
-                programme: programmeRegex(team.programme || 'UG'),
+                $or: [{ panel: null }, { panel: { $exists: false } }],
+                programme: programmeRegex(normalizeProgramme(team.programme || 'UG')),
                 ...sessionFilter
             });
         }
@@ -427,16 +445,17 @@ exports.submitMaterials = async (req, res) => {
 exports.getTeamsMaterials = async (req, res) => {
     try {
         const userId = req.user?._id || req.user?.id;
-        const role = req.headers['role'] || (req.user && req.user.role);
-        const targetProgramme = req.headers['programme'] || req.user?.programme || 'UG';
-        console.log(req.headers['programme'])
+        const role = (req.headers['role'] || req.headers['x-selected-role'] || (req.user && req.user.role) || '').toLowerCase();
+        const rawProgramme = req.headers['programme'] || req.headers['x-selected-programme'] || req.user?.programme || 'UG';
+        const targetProgramme = normalizeProgramme(rawProgramme);
         const progRegex = programmeRegex(targetProgramme);
+        const selectedPanelId = req.query.panelId || req.headers['x-selected-panel-id'];
 
         let teams = [];
         let settings = [];
         let targetPanelIds = [];
 
-        console.log("Resolved Role:", role);
+        console.log("Resolved Role:", role, "Active Panel ID:", selectedPanelId);
 
         if (!userId) {
             return res.status(401).json({ message: 'Unauthorized: No User ID found' });
@@ -445,26 +464,44 @@ exports.getTeamsMaterials = async (req, res) => {
         const sessionFilter = req.sessionId ? { session: req.sessionId } : {};
 
         // ── 1. Resolve Panels & Teams based on role ─────────────────────────
-        if (role === 'coordinator') {
-            // Coordinator: Find all panels they manage within the target programme in current session
-            const panels = await Panel.find({ coordinator: userId, programme: progRegex, ...sessionFilter });
-            
-            if (panels.length > 0) {
-                targetPanelIds = panels.map(p => p._id);
+        if (role === 'coordinator' || role === 'assistant coordinator') {
+            // Coordinator: Find panels they manage within the target programme in current session
+            const allPanels = await Panel.find({
+                $or: [{ coordinator: userId }, { assistantCoordinators: userId }],
+                panelType: { $ne: 'viva' },
+                programme: progRegex,
+                ...sessionFilter
+            });
 
-                // Option A: If panel assignments are mapped in TeamPanelAssignment schema
+            let activePanels = allPanels;
+            if (selectedPanelId && mongoose.Types.ObjectId.isValid(selectedPanelId)) {
+                const matched = allPanels.filter(p => p._id.toString() === selectedPanelId.toString());
+                if (matched.length > 0) {
+                    activePanels = matched;
+                }
+            } else if (allPanels.length > 1) {
+                // Default to the first panel (matches sidebar Active Panel default)
+                activePanels = [allPanels[0]];
+            }
+
+            if (activePanels.length > 0) {
+                targetPanelIds = activePanels.map(p => p._id);
+
+                // Resolve teams assigned to the active panel(s) via Team.panel or TeamPanelAssignment
                 const assignments = await TeamPanelAssignment.find({ panel: { $in: targetPanelIds }, ...sessionFilter });
                 const assignedTeamIds = assignments.flatMap(a => a.teams);
 
-                // Fetch full team profiles
                 teams = await Team.find({
-                    _id: { $in: assignedTeamIds },
+                    $or: [
+                        { panel: { $in: targetPanelIds } },
+                        { _id: { $in: assignedTeamIds }, panel: null }
+                    ],
                     programme: progRegex,
                     ...sessionFilter
                 }).populate('panel', 'name coordinator');
             }
 
-            // Settings: Get settings specifically assigned to these panels OR global program settings (panel: null)
+            // Settings: Get settings specifically assigned to active panel(s) OR legacy settings without a panel
             settings = await MaterialSetting.find({
                 programme: progRegex,
                 ...sessionFilter,
@@ -472,7 +509,7 @@ exports.getTeamsMaterials = async (req, res) => {
                     { panel: { $in: targetPanelIds } },
                     { panel: null, createdBy: userId }
                 ]
-            });
+            }).populate('panel', 'name');
 
         } else if (role === 'guide') {
             // Guide: Find teams where this user is the approved guide in current session
@@ -505,7 +542,7 @@ exports.getTeamsMaterials = async (req, res) => {
                         { panel: { $in: targetPanelIds } },
                         { panel: null } 
                     ]
-                });
+                }).populate('panel', 'name');
             }
         }
 

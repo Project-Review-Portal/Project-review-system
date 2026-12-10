@@ -249,8 +249,10 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
 
     let userRoleText = '';
     let displayPanelsSelect = false;
+    let displayActivePanelName = false;
     let coordinatorPanels = [];
     let activePanelId = '';
+    let activePanelName = '';
 
     if (user) {
         if (user.role === 'admin') {
@@ -268,8 +270,14 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                 try {
                     coordinatorPanels = JSON.parse(localStorage.getItem('coordinatorPanels') || '[]');
                     activePanelId = localStorage.getItem('selectedPanelId') || '';
+                    activePanelName = localStorage.getItem('selectedPanelName') || '';
                     if (coordinatorPanels.length > 1) {
                         displayPanelsSelect = true;
+                    } else if (coordinatorPanels.length === 1 || activePanelName) {
+                        displayActivePanelName = true;
+                        if (!activePanelName && coordinatorPanels[0]?.name) {
+                            activePanelName = coordinatorPanels[0].name;
+                        }
                     }
                 } catch (e) {
                     console.warn(e);
@@ -370,8 +378,8 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                         )}
                     </div>
 
-                    {/* Panel Switcher for Multi-panel Coordinators */}
-                    {displayPanelsSelect && (
+                    {/* Panel Switcher for Multi-panel Coordinators, or Static Active Panel for Single-panel Coordinators */}
+                    {displayPanelsSelect ? (
                         <div className="pt-2 border-t border-[#243554]">
                             <label className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
                                 Active Panel
@@ -394,7 +402,19 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                                 ))}
                             </select>
                         </div>
-                    )}
+                    ) : displayActivePanelName && activePanelName ? (
+                        <div className="pt-2 border-t border-[#243554]">
+                            <span className="block text-[9px] font-bold text-slate-400 uppercase tracking-wider mb-1">
+                                Active Panel
+                            </span>
+                            <div
+                                className="w-full text-xs px-2.5 py-1.5 border border-[#2c4166] rounded-lg bg-[#0d1526] text-slate-100 font-semibold truncate"
+                                title={activePanelName}
+                            >
+                                {activePanelName}
+                            </div>
+                        </div>
+                    ) : null}
                 </div>
             </div>
 

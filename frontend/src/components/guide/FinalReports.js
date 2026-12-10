@@ -182,6 +182,14 @@ const UploadActionCard = ({ setting, upload, onAction, onDownload }) => {
     );
 };
 
+const normalizeProgKey = (prog) => {
+    const clean = (prog || 'UG').toString().trim().toLowerCase();
+    if (clean === 'ug' || clean === 'b.e computer science and engineering') {
+        return 'b.e. cse';
+    }
+    return clean;
+};
+
 const FinalReports = () => {
     const [teams, setTeams] = useState([]);
     const [settings, setSettings] = useState([]);
@@ -276,16 +284,28 @@ const FinalReports = () => {
         return map;
     }, [uploads]);
 
+    const getSettingsForTeam = (team) => {
+        const teamProg = normalizeProgKey(team.programme || 'UG');
+        const teamPanelId = (team.panel?._id || team.panel || '').toString();
+        return settings.filter(s => {
+            if (normalizeProgKey(s.programme) !== teamProg) return false;
+            if (!s.panel) return true;
+            const settingPanelId = (s.panel?._id || s.panel).toString();
+            return teamPanelId ? settingPanelId === teamPanelId : false;
+        });
+    };
+
     // Apply Upload Status Filtering before grouping data
     const filteredTeams = useMemo(() => {
         return teams.filter(team => {
-            const teamSettings = settings.filter(s => s.programme === (team.programme || 'UG'));
+            const teamSettings = getSettingsForTeam(team);
             const hasAnyUpload = teamSettings.some(setting => !!uploadMap[`${team._id}_${setting._id}`]);
 
             if (filterType === 'uploaded') return hasAnyUpload;
             if (filterType === 'not_uploaded') return !hasAnyUpload;
             return true; 
         });
+        // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [teams, settings, uploadMap, filterType]);
 
     // 3. Memoize team grouping data so it doesn't recalculate unless filtered changes
@@ -344,7 +364,7 @@ const FinalReports = () => {
                                     </h3>
                                     <div className="space-y-6">
                                         {grouped[prog][panelName].map(team => {
-                                            const filteredSettings = settings.filter(s => s.programme === (team.programme || 'UG'));
+                                            const filteredSettings = getSettingsForTeam(team);
                                             
                                             return (
                                                 <div key={team._id} className="border border-indigo-100 p-4 rounded bg-gray-50 shadow-sm ml-4">
