@@ -2,7 +2,6 @@ import React, { useState, useEffect } from 'react';
 import axios from 'axios';
 import { toast } from '../../utils/toast';
 import SpotlightCard from '../ui/SpotlightCard';
-import StatusBadge from '../ui/StatusBadge';
 import { 
   ClockIcon, 
   SearchIcon, 
@@ -250,64 +249,39 @@ const CoordinatorProjectAttendance = () => {
                                 <th className="px-6 py-4">Student Details</th>
                                 <th className="px-6 py-4">Register Number</th>
                                 <th className="px-6 py-4">Team &amp; Guide</th>
-                                <th className="px-6 py-4 text-center">Attended / Benchmark</th>
-                                <th className="px-6 py-4 text-center">Progress %</th>
-                                <th className="px-6 py-4 text-center">Status</th>
+                                <th className="px-6 py-4 text-center">Attendance</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#1e2d48] bg-[#111b2e] font-medium text-slate-300">
                             {filteredStudents.length === 0 ? (
                                 <tr>
-                                    <td colSpan="6" className="text-center py-12 text-slate-400 font-medium">
+                                    <td colSpan="4" className="text-center py-12 text-slate-400 font-medium">
                                         <AlertTriangleIcon className="w-6 h-6 text-slate-500 mx-auto mb-2" />
                                         No student attendance records match the selected filter criteria.
                                     </td>
                                 </tr>
                             ) : (
-                                filteredStudents.map((st, idx) => {
-                                    const pct = st.attendancePercentage || 0;
-                                    const isEligible = pct >= 75;
-                                    return (
-                                        <tr key={`${st.studentId}-${idx}`} className="hover:bg-[#182640] transition-colors">
-                                            <td className="px-6 py-4">
-                                                <div className="font-bold text-slate-100 text-sm tracking-tight">{st.name}</div>
-                                                {st.isLeader && (
-                                                    <span className="inline-block mt-0.5 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-600/25 text-blue-300 border border-blue-500/35">
-                                                        Leader
-                                                    </span>
-                                                )}
-                                            </td>
-                                            <td className="px-6 py-4 font-mono text-slate-300 font-semibold tabular-nums">{st.username}</td>
-                                            <td className="px-6 py-4">
-                                                <div className="font-bold text-slate-100">{st.teamName}</div>
-                                                <div className="text-[11px] text-slate-400 font-medium">Guide: {st.guideName}</div>
-                                            </td>
-                                            <td className="px-6 py-4 text-center">
-                                                <span className="font-black text-slate-100 text-sm font-mono tabular-nums">{st.attendedHours}</span>
-                                                <span className="text-slate-400 font-medium font-mono"> / {configuredHours} hrs</span>
-                                            </td>
-                                            <td className="px-6 py-4 text-center">
-                                                <div className="flex items-center justify-center gap-2.5">
-                                                    <div className="w-20 bg-[#0b1120] border border-[#1e2d48] rounded-full h-2 overflow-hidden">
-                                                        <div
-                                                            className={`h-full rounded-full transition-all duration-700 ease-out ${
-                                                                pct >= 75 ? 'bg-emerald-500' : pct >= 50 ? 'bg-blue-500' : 'bg-rose-500'
-                                                            }`}
-                                                            style={{ width: `${Math.min(pct, 100)}%` }}
-                                                        />
-                                                    </div>
-                                                    <span className="font-black text-xs text-slate-100 font-mono tabular-nums">{pct}%</span>
-                                                </div>
-                                            </td>
-                                            <td className="px-6 py-4 text-center">
-                                                <StatusBadge 
-                                                    type={isEligible ? 'success' : 'error'}
-                                                    label={isEligible ? 'Eligible' : 'Shortage'}
-                                                />
-                                            </td>
-                                        </tr>
-                                    );
-                                })
+                                filteredStudents.map((st, idx) => (
+                                    <tr key={`${st.studentId}-${idx}`} className="hover:bg-[#182640] transition-colors">
+                                        <td className="px-6 py-4">
+                                            <div className="font-bold text-slate-100 text-sm tracking-tight">{st.name}</div>
+                                            {st.isLeader && (
+                                                <span className="inline-block mt-0.5 text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-blue-600/25 text-blue-300 border border-blue-500/35">
+                                                    Leader
+                                                </span>
+                                            )}
+                                        </td>
+                                        <td className="px-6 py-4 font-mono text-slate-300 font-semibold tabular-nums">{st.username}</td>
+                                        <td className="px-6 py-4">
+                                            <div className="font-bold text-slate-100">{st.teamName}</div>
+                                            <div className="text-[11px] text-slate-400 font-medium">Guide: {st.guideName}</div>
+                                        </td>
+                                        <td className="px-6 py-4 text-center">
+                                            <span className="font-black text-slate-100 text-sm font-mono tabular-nums">{st.attendedHours}</span>
+                                            <span className="text-slate-400 font-medium font-mono"> / {configuredHours} hrs</span>
+                                        </td>
+                                    </tr>
+                                ))
                             )}
                         </tbody>
                     </table>
