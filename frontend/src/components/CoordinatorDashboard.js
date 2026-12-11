@@ -11,6 +11,7 @@ import GuideUploadAttendance from './guide/GuideUploadAttendance';
 import CoordinatorVivaPanelFormation from './coordinator/CoordinatorVivaPanelFormation';
 import MaterialsTab from './coordinator/materials/MaterialsTab';
 import CoordinatorMarkingScheme from './coordinator/CoordinatorMarkingScheme';
+import CoordinatorDownloads from './coordinator/CoordinatorDownloads';
 import CoordinatorRegistration from './coordinator/CoordinatorRegistration';
 import CoordinatorProjectAttendance from './coordinator/CoordinatorProjectAttendance';
 import { useSidebar } from '../context/SidebarContext';
@@ -254,6 +255,7 @@ const CoordinatorDashboard = () => {
                     <Route path="materials/*" element={<MaterialsTab />} />
                     <Route path="instruction-template" element={<CoordinatorInstructionTemplate />} />
                     <Route path="marking-scheme" element={<CoordinatorMarkingScheme />} />
+                    <Route path="downloads" element={<CoordinatorDownloads />} />
                     <Route path="*" element={<Navigate to="dashboard" replace />} />
                 </Routes>
                 </div>

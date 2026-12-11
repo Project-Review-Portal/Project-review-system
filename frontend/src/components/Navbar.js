@@ -235,6 +235,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                             },
                             { label: 'Letter Generation', path: '/coordinator-dashboard/letter-generation', icon: SparklesIcon },
                             { label: 'Review Attendance', path: '/coordinator-dashboard/upload-attendance', icon: ClockIcon },
+                            { label: 'Downloads', path: '/coordinator-dashboard/downloads', icon: LayersIcon },
                             { label: 'Faculty Registration', path: '/coordinator-dashboard/registration', icon: KeyIcon },
                             { label: 'Broadcasts', path: '/coordinator-dashboard/instruction-template', icon: MailIcon },
                             { label: 'Guide Me', path: '/coordinator-dashboard/guide-me', icon: ShieldCheckIcon }
