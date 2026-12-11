@@ -273,6 +273,7 @@ exports.deleteSession = async (req, res) => {
             const FinalReport = require('../models/FinalReport');
             const InstructionTemplate = require('../models/InstructionTemplate');
             const DesignationTeamLimit = require('../models/DesignationTeamLimit');
+            const FacultyTeamLimit = require('../models/FacultyTeamLimit');
             const Programme = require('../models/Programme');
 
             await TimeTable.deleteMany({ session: id });
@@ -283,6 +284,7 @@ exports.deleteSession = async (req, res) => {
             await FinalReport.deleteMany({ session: id });
             await InstructionTemplate.deleteMany({ session: id });
             await DesignationTeamLimit.deleteMany({ session: id });
+            await FacultyTeamLimit.deleteMany({ session: id });
             await Config.deleteMany({ session: id });
             await Programme.deleteMany({ session: id });
             await User.deleteMany({ session: id, role: 'student' });

@@ -2462,6 +2462,118 @@ exports.deleteAllDesignationTeamLimits = async (req, res) => {
     }
 };
 
+exports.getFacultyTeamLimits = async (req, res) => {
+    try {
+        const FacultyTeamLimit = require('../models/FacultyTeamLimit');
+        const query = req.sessionId ? { session: req.sessionId } : {};
+        const limits = await FacultyTeamLimit.find(query)
+            .populate('faculty', 'name username email designation memberType seniority')
+            .sort({ createdAt: 1 });
+        res.json(limits.filter(item => item.faculty));
+    } catch (error) {
+        console.error('Error fetching faculty team limits:', error);
+        res.status(500).json({ message: 'Error fetching exceptional faculty team limits' });
+    }
+};
+
+exports.addFacultyTeamLimit = async (req, res) => {
+    try {
+        const FacultyTeamLimit = require('../models/FacultyTeamLimit');
+        const { facultyId, ugLimit, pgLimit } = req.body;
+        if (!facultyId) {
+            return res.status(400).json({ message: 'Faculty selection is required.' });
+        }
+
+        const parsedUg = Number(ugLimit);
+        const parsedPg = Number(pgLimit);
+        if (!Number.isInteger(parsedUg) || parsedUg < 1 || !Number.isInteger(parsedPg) || parsedPg < 1) {
+            return res.status(400).json({ message: 'UG and PG team limits must be positive integers starting from 1.' });
+        }
+
+        const existingQuery = { faculty: facultyId };
+        if (req.sessionId) existingQuery.session = req.sessionId;
+        const existing = await FacultyTeamLimit.findOne(existingQuery);
+        if (existing) {
+            return res.status(400).json({ message: 'This faculty member already has an exceptional team limit.' });
+        }
+
+        const created = new FacultyTeamLimit({
+            faculty: facultyId,
+            ugLimit: parsedUg,
+            pgLimit: parsedPg,
+            session: req.sessionId || null
+        });
+        await created.save();
+        await created.populate('faculty', 'name username email designation memberType seniority');
+
+        res.status(201).json({
+            message: 'Exceptional faculty team limit added successfully',
+            limit: created
+        });
+    } catch (error) {
+        console.error('Error adding faculty team limit:', error);
+        if (error.code === 11000) {
+            return res.status(400).json({ message: 'This faculty member already has an exceptional team limit.' });
+        }
+        res.status(500).json({ message: 'Error adding exceptional faculty team limit' });
+    }
+};
+
+exports.updateFacultyTeamLimit = async (req, res) => {
+    try {
+        const FacultyTeamLimit = require('../models/FacultyTeamLimit');
+        const { facultyId } = req.params;
+        const { ugLimit, pgLimit } = req.body;
+
+        const parsedUg = Number(ugLimit);
+        const parsedPg = Number(pgLimit);
+        if (!Number.isInteger(parsedUg) || parsedUg < 1 || !Number.isInteger(parsedPg) || parsedPg < 1) {
+            return res.status(400).json({ message: 'UG and PG team limits must be positive integers starting from 1.' });
+        }
+
+        const query = { faculty: facultyId };
+        if (req.sessionId) query.session = req.sessionId;
+
+        const updated = await FacultyTeamLimit.findOneAndUpdate(
+            query,
+            { $set: { ugLimit: parsedUg, pgLimit: parsedPg } },
+            { new: true }
+        ).populate('faculty', 'name username email designation memberType seniority');
+
+        if (!updated) {
+            return res.status(404).json({ message: 'Exceptional faculty team limit not found' });
+        }
+
+        res.json({
+            message: 'Exceptional faculty team limit updated successfully',
+            limit: updated
+        });
+    } catch (error) {
+        console.error('Error updating faculty team limit:', error);
+        res.status(500).json({ message: 'Error updating exceptional faculty team limit' });
+    }
+};
+
+exports.deleteFacultyTeamLimit = async (req, res) => {
+    try {
+        const FacultyTeamLimit = require('../models/FacultyTeamLimit');
+        const { facultyId } = req.params;
+
+        const query = { faculty: facultyId };
+        if (req.sessionId) query.session = req.sessionId;
+
+        const deleted = await FacultyTeamLimit.findOneAndDelete(query);
+        if (!deleted) {
+            return res.status(404).json({ message: 'Exceptional faculty team limit not found' });
+        }
+
+        res.json({ message: 'Exceptional faculty team limit deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting faculty team limit:', error);
+        res.status(500).json({ message: 'Error deleting exceptional faculty team limit' });
+    }
+};
+
 // Admin: Get current reviews/viva settings
 exports.getReviewsVivaSettings = async (req, res) => {
     try {
@@ -2948,34 +3060,20 @@ exports.bulkUploadTeamGuideAllocations = async (req, res) => {
             req.sessionId || null
         );
 
-        // Helper to resolve a user (student or guide) by roll/username, email, or name (also supports "Name (RollNo)")
-        const resolveUser = (rawIdentifier, pool) => {
+        // Helper to resolve a user strictly by registration number (username) or email
+        const resolveByIdentifier = (rawIdentifier, pool, mode = 'regNo') => {
             const raw = String(rawIdentifier || '').trim();
-            if (!raw) return { user: null, ambiguous: false };
+            if (!raw) return null;
             const lower = raw.toLowerCase();
 
-            // Check "Name (Username)" pattern
-            const parenMatch = raw.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
-            const parenName = parenMatch ? parenMatch[1].trim().toLowerCase() : null;
-            const parenUser = parenMatch ? parenMatch[2].trim().toLowerCase() : null;
+            if (mode === 'email') {
+                return pool.find(u =>
+                    (u.email && u.email.trim().toLowerCase() === lower) ||
+                    (u.username && u.username.trim().toLowerCase() === lower)
+                ) || null;
+            }
 
-            const exactUsername = pool.filter(u =>
-                (u.username && u.username.toLowerCase() === lower) ||
-                (parenUser && u.username && u.username.toLowerCase() === parenUser)
-            );
-            if (exactUsername.length === 1) return { user: exactUsername[0], ambiguous: false };
-
-            const exactEmail = pool.filter(u => u.email && u.email.toLowerCase() === lower);
-            if (exactEmail.length === 1) return { user: exactEmail[0], ambiguous: false };
-
-            const exactName = pool.filter(u =>
-                (u.name && u.name.trim().toLowerCase() === lower) ||
-                (parenName && u.name && u.name.trim().toLowerCase() === parenName)
-            );
-            if (exactName.length === 1) return { user: exactName[0], ambiguous: false };
-            if (exactName.length > 1) return { user: null, ambiguous: true };
-
-            return { user: null, ambiguous: false };
+            return pool.find(u => u.username && u.username.trim().toLowerCase() === lower) || null;
         };
 
         // Track existing team names and student -> team mapping to prevent duplicates/conflicts
@@ -2998,18 +3096,30 @@ exports.bulkUploadTeamGuideAllocations = async (req, res) => {
         for (let i = 0; i < rows.length; i++) {
             const row = rows[i];
             const rowNum = row.rowNumber || (i + 1);
-            const teamName = String(row.teamName || '').trim();
-            const teamLeaderName = String(row.teamLeaderName || '').trim();
-            const membersNames = Array.isArray(row.membersNames)
-                ? row.membersNames.map(m => String(m || '').trim()).filter(Boolean)
-                : [];
-            const guideName = String(row.guideName || '').trim();
-            const reviewPanelName = String(row.reviewPanelName || '').trim();
+            const rawTeamNo = String(row.teamNo ?? row.teamName ?? '').trim();
+            const teamLeaderRegNo = String(row.teamLeaderRegNo ?? row.teamLeaderName ?? '').trim();
+            const rawMembersList = Array.isArray(row.membersRegNos)
+                ? row.membersRegNos
+                : (Array.isArray(row.membersNames) ? row.membersNames : []);
+            const membersRegNos = rawMembersList.map(m => String(m || '').trim()).filter(Boolean);
+            const guideEmail = String(row.guideEmail ?? row.guideName ?? '').trim();
+            const rawPanelNo = String(row.reviewPanelNo ?? row.reviewPanelName ?? '').trim();
             const hasReviewPanelColumn = Boolean(row.hasReviewPanelColumn);
 
-            if (!teamName) {
-                errors.push(`Row ${rowNum}: Team Name is required.`);
+            if (!rawTeamNo) {
+                errors.push(`Row ${rowNum}: Team No is required.`);
                 continue;
+            }
+
+            let teamName = rawTeamNo;
+            if (row.teamNo !== undefined && row.teamNo !== null && String(row.teamNo).trim() !== '') {
+                if (!/^\d+$/.test(rawTeamNo)) {
+                    errors.push(`Row ${rowNum}: Team No "${rawTeamNo}" must be a positive integer.`);
+                    continue;
+                }
+                teamName = `${targetProgramme} Team ${parseInt(rawTeamNo, 10)}`;
+            } else if (/^\d+$/.test(rawTeamNo)) {
+                teamName = `${targetProgramme} Team ${parseInt(rawTeamNo, 10)}`;
             }
 
             const teamNameKey = teamName.toLowerCase();
@@ -3018,47 +3128,41 @@ exports.bulkUploadTeamGuideAllocations = async (req, res) => {
                 continue;
             }
             if (seenCsvTeamNames.has(teamNameKey)) {
-                errors.push(`Row ${rowNum} (${teamName}): Duplicate Team Name "${teamName}" in CSV.`);
+                errors.push(`Row ${rowNum} (${teamName}): Duplicate Team "${teamName}" in CSV.`);
                 continue;
             }
 
-            // 1. Resolve Team Leader
-            if (!teamLeaderName) {
-                errors.push(`Row ${rowNum} (${teamName}): Team Leader Name is required.`);
+            // 1. Resolve Team Leader strictly by Reg No
+            if (!teamLeaderRegNo) {
+                errors.push(`Row ${rowNum} (${teamName}): Team Leader Reg No is required.`);
                 continue;
             }
 
-            const { user: leaderUser, ambiguous: leaderAmbiguous } = resolveUser(teamLeaderName, allStudents);
+            const leaderUser = resolveByIdentifier(teamLeaderRegNo, allStudents, 'regNo');
             if (!leaderUser) {
-                errors.push(
-                    leaderAmbiguous
-                        ? `Row ${rowNum} (${teamName}): Team Leader "${teamLeaderName}" matches multiple students; use roll number.`
-                        : `Row ${rowNum} (${teamName}): Team Leader "${teamLeaderName}" not found in ${targetProgramme}.`
-                );
+                errors.push(`Row ${rowNum} (${teamName}): Team Leader Reg No "${teamLeaderRegNo}" not found in ${targetProgramme}.`);
                 continue;
             }
 
             const leaderIdStr = leaderUser._id.toString();
             const existingLeaderTeam = studentTeamMap.get(leaderIdStr);
             if (existingLeaderTeam) {
-                errors.push(`Row ${rowNum} (${teamName}): Student "${leaderUser.name}" already belongs to team "${existingLeaderTeam}".`);
+                errors.push(`Row ${rowNum} (${teamName}): Student "${leaderUser.username}" already belongs to team "${existingLeaderTeam}".`);
                 continue;
             }
             const csvLeaderTeam = seenCsvStudents.get(leaderIdStr);
             if (csvLeaderTeam) {
-                errors.push(`Row ${rowNum} (${teamName}): Student "${leaderUser.name}" is already listed in CSV team "${csvLeaderTeam}".`);
+                errors.push(`Row ${rowNum} (${teamName}): Student "${leaderUser.username}" is already listed in CSV team "${csvLeaderTeam}".`);
                 continue;
             }
 
-            // 2. Resolve Members
+            // 2. Resolve Members strictly by Reg No
             const resolvedMemberIds = [];
             let memberError = null;
-            for (const mName of membersNames) {
-                const { user: mUser, ambiguous: mAmbiguous } = resolveUser(mName, allStudents);
+            for (const mReg of membersRegNos) {
+                const mUser = resolveByIdentifier(mReg, allStudents, 'regNo');
                 if (!mUser) {
-                    memberError = mAmbiguous
-                        ? `Row ${rowNum} (${teamName}): Member "${mName}" matches multiple students; use roll number.`
-                        : `Row ${rowNum} (${teamName}): Member "${mName}" not found in ${targetProgramme}.`;
+                    memberError = `Row ${rowNum} (${teamName}): Member Reg No "${mReg}" not found in ${targetProgramme}.`;
                     break;
                 }
                 const mIdStr = mUser._id.toString();
@@ -3067,12 +3171,12 @@ exports.bulkUploadTeamGuideAllocations = async (req, res) => {
                 }
                 const existingMemberTeam = studentTeamMap.get(mIdStr);
                 if (existingMemberTeam) {
-                    memberError = `Row ${rowNum} (${teamName}): Student "${mUser.name}" already belongs to team "${existingMemberTeam}".`;
+                    memberError = `Row ${rowNum} (${teamName}): Student "${mUser.username}" already belongs to team "${existingMemberTeam}".`;
                     break;
                 }
                 const csvMemberTeam = seenCsvStudents.get(mIdStr);
                 if (csvMemberTeam) {
-                    memberError = `Row ${rowNum} (${teamName}): Student "${mUser.name}" is already listed in CSV team "${csvMemberTeam}".`;
+                    memberError = `Row ${rowNum} (${teamName}): Student "${mUser.username}" is already listed in CSV team "${csvMemberTeam}".`;
                     break;
                 }
                 if (!resolvedMemberIds.some(id => id.toString() === mIdStr)) {
@@ -3085,27 +3189,28 @@ exports.bulkUploadTeamGuideAllocations = async (req, res) => {
                 continue;
             }
 
-            // 3. Resolve Guide if provided
+            // 3. Resolve Guide strictly by Email ID if provided
             let resolvedGuide = null;
-            if (guideName && guideName.toLowerCase() !== 'no guide') {
-                const { user: gUser, ambiguous } = resolveUser(guideName, internalGuides);
+            if (guideEmail && guideEmail.toLowerCase() !== 'no guide') {
+                const gUser = resolveByIdentifier(guideEmail, internalGuides, 'email');
                 if (!gUser) {
-                    errors.push(
-                        ambiguous
-                            ? `Row ${rowNum} (${teamName}): Guide "${guideName}" matches multiple faculty; please use email/username.`
-                            : `Row ${rowNum} (${teamName}): Guide "${guideName}" not found.`
-                    );
+                    errors.push(`Row ${rowNum} (${teamName}): Guide email "${guideEmail}" not found.`);
                     continue;
                 }
                 resolvedGuide = gUser;
             }
 
-            // 4. Resolve optional Review Panel if column present & value provided
+            // 4. Resolve optional Review Panel by integer -> "${targetProgramme} Panel ${panelNo}"
             let resolvedPanel = null;
-            if (hasReviewPanelColumn && reviewPanelName && reviewPanelName.toLowerCase() !== 'no panel') {
-                resolvedPanel = allReviewPanels.find(p => p.name && p.name.trim().toLowerCase() === reviewPanelName.toLowerCase());
+            if (hasReviewPanelColumn && rawPanelNo && rawPanelNo.toLowerCase() !== 'no panel') {
+                if (!/^\d+$/.test(rawPanelNo)) {
+                    errors.push(`Row ${rowNum} (${teamName}): Review Panel "${rawPanelNo}" must be a positive integer.`);
+                    continue;
+                }
+                const expectedPanelName = `${targetProgramme} Panel ${parseInt(rawPanelNo, 10)}`;
+                resolvedPanel = allReviewPanels.find(p => p.name && p.name.trim().toLowerCase() === expectedPanelName.toLowerCase());
                 if (!resolvedPanel) {
-                    errors.push(`Row ${rowNum} (${teamName}): Review Panel "${reviewPanelName}" not found in ${targetProgramme}.`);
+                    errors.push(`Row ${rowNum} (${teamName}): Review Panel "${expectedPanelName}" not found in ${targetProgramme}.`);
                     continue;
                 }
             }

@@ -30,6 +30,16 @@ const UserManagement = ({ programme, globalOnly, studentsOnly }) => {
     const [limitsSaved, setLimitsSaved] = useState(true);
     const [showLimitsPanel, setShowLimitsPanel] = useState(false);
 
+    // Exceptional Faculty Team Limits state
+    const [facultyLimits, setFacultyLimits] = useState([]);
+    const [sessionFaculties, setSessionFaculties] = useState([]);
+    const [showAddFacultyLimit, setShowAddFacultyLimit] = useState(false);
+    const [selectedFacultyId, setSelectedFacultyId] = useState('');
+    const [newFacultyLimit, setNewFacultyLimit] = useState({ ugLimit: '', pgLimit: '' });
+    const [editingFacultyLimitId, setEditingFacultyLimitId] = useState(null);
+    const [editFacultyLimitValues, setEditFacultyLimitValues] = useState({ ugLimit: '', pgLimit: '' });
+    const [facultyLimitSaving, setFacultyLimitSaving] = useState(false);
+
     useEffect(() => {
         if (message) {
             if (messageType === 'error') {
@@ -61,17 +71,21 @@ const UserManagement = ({ programme, globalOnly, studentsOnly }) => {
     const token = localStorage.getItem('token');
     const headers = { Authorization: `Bearer ${token}` };
 
-    // Auto-fetch saved designation limits on mount so CSV/manual entries merge against DB state
+    // Auto-fetch saved designation & exceptional faculty limits on mount
     useEffect(() => {
         const fetchLimitsOnMount = async () => {
             try {
-                const response = await axios.get(`${SERVER_API_KEY}/api/admin/designation-team-limits`, { headers });
-                const limits = response.data.map((item) => ({
+                const [desRes, facRes] = await Promise.all([
+                    axios.get(`${SERVER_API_KEY}/api/admin/designation-team-limits`, { headers }),
+                    axios.get(`${SERVER_API_KEY}/api/admin/faculty-team-limits`, { headers })
+                ]);
+                const limits = desRes.data.map((item) => ({
                     designation: item.designation,
                     ugLimit: item.ugLimit,
                     pgLimit: item.pgLimit
                 }));
                 setDesignationLimits(limits);
+                setFacultyLimits(facRes.data || []);
             } catch (error) {
                 // Silently fail on mount
             }
@@ -283,6 +297,138 @@ const UserManagement = ({ programme, globalOnly, studentsOnly }) => {
             await fetchDesignationLimits();
         }
         setShowLimitsPanel(prev => !prev);
+    };
+
+    // ── Exceptional Faculty Team Limits Handlers ──────────────────────────────
+    const fetchFacultyLimits = async () => {
+        try {
+            const response = await axios.get(`${SERVER_API_KEY}/api/admin/faculty-team-limits`, { headers });
+            setFacultyLimits(response.data || []);
+        } catch (error) {
+            setLimitMessage(error.response?.data?.message || 'Error fetching exceptional faculty team limits');
+            setLimitMessageType('error');
+        }
+    };
+
+    const handleOpenAddFacultyLimit = async () => {
+        try {
+            const response = await axios.get(`${SERVER_API_KEY}/api/admin/faculty-list`, { headers });
+            setSessionFaculties(response.data || []);
+            setSelectedFacultyId('');
+            setNewFacultyLimit({ ugLimit: '', pgLimit: '' });
+            setShowAddFacultyLimit(true);
+        } catch (error) {
+            setLimitMessage(error.response?.data?.message || 'Error fetching faculty list for this session');
+            setLimitMessageType('error');
+        }
+    };
+
+    const handleSelectFacultyForLimit = (facultyId) => {
+        setSelectedFacultyId(facultyId);
+        if (!facultyId) {
+            setNewFacultyLimit({ ugLimit: '', pgLimit: '' });
+            return;
+        }
+        const fac = sessionFaculties.find(f => f._id === facultyId);
+        const desKey = (fac?.designation || '').trim().toLowerCase();
+        const matchingDesLimit = designationLimits.find(d => (d.designation || '').trim().toLowerCase() === desKey);
+        setNewFacultyLimit({
+            ugLimit: matchingDesLimit ? String(matchingDesLimit.ugLimit) : '',
+            pgLimit: matchingDesLimit ? String(matchingDesLimit.pgLimit) : ''
+        });
+    };
+
+    const handleAddFacultyLimit = async () => {
+        if (!selectedFacultyId) {
+            setLimitMessage('Please select a faculty member');
+            setLimitMessageType('error');
+            return;
+        }
+        const ug = Number(newFacultyLimit.ugLimit);
+        const pg = Number(newFacultyLimit.pgLimit);
+        if (!Number.isInteger(ug) || ug < 1 || !Number.isInteger(pg) || pg < 1) {
+            setLimitMessage('UG and PG team limits must be positive integers starting from 1');
+            setLimitMessageType('error');
+            return;
+        }
+
+        setFacultyLimitSaving(true);
+        try {
+            await axios.post(`${SERVER_API_KEY}/api/admin/faculty-team-limits`, {
+                facultyId: selectedFacultyId,
+                ugLimit: ug,
+                pgLimit: pg
+            }, { headers });
+            await fetchFacultyLimits();
+            setShowAddFacultyLimit(false);
+            setSelectedFacultyId('');
+            setNewFacultyLimit({ ugLimit: '', pgLimit: '' });
+            setLimitMessage('Exceptional faculty team limit added successfully');
+            setLimitMessageType('success');
+        } catch (error) {
+            setLimitMessage(error.response?.data?.message || 'Error adding exceptional faculty team limit');
+            setLimitMessageType('error');
+        } finally {
+            setFacultyLimitSaving(false);
+        }
+    };
+
+    const handleStartEditFacultyLimit = (item) => {
+        const facId = item.faculty?._id;
+        if (!facId) return;
+        setEditingFacultyLimitId(facId);
+        setEditFacultyLimitValues({
+            ugLimit: String(item.ugLimit),
+            pgLimit: String(item.pgLimit)
+        });
+    };
+
+    const handleSaveEditFacultyLimit = async (facultyId) => {
+        const ug = Number(editFacultyLimitValues.ugLimit);
+        const pg = Number(editFacultyLimitValues.pgLimit);
+        if (!Number.isInteger(ug) || ug < 1 || !Number.isInteger(pg) || pg < 1) {
+            setLimitMessage('UG and PG team limits must be positive integers starting from 1');
+            setLimitMessageType('error');
+            return;
+        }
+
+        setFacultyLimitSaving(true);
+        try {
+            await axios.put(`${SERVER_API_KEY}/api/admin/faculty-team-limits/${facultyId}`, {
+                ugLimit: ug,
+                pgLimit: pg
+            }, { headers });
+            await fetchFacultyLimits();
+            setEditingFacultyLimitId(null);
+            setLimitMessage('Exceptional faculty team limit updated successfully');
+            setLimitMessageType('success');
+        } catch (error) {
+            setLimitMessage(error.response?.data?.message || 'Error updating exceptional faculty team limit');
+            setLimitMessageType('error');
+        } finally {
+            setFacultyLimitSaving(false);
+        }
+    };
+
+    const handleDeleteFacultyLimit = async (facultyId) => {
+        if (!window.confirm('Are you sure you want to remove this exceptional faculty team limit?')) {
+            return;
+        }
+        setFacultyLimitSaving(true);
+        try {
+            await axios.delete(`${SERVER_API_KEY}/api/admin/faculty-team-limits/${facultyId}`, { headers });
+            await fetchFacultyLimits();
+            if (editingFacultyLimitId === facultyId) {
+                setEditingFacultyLimitId(null);
+            }
+            setLimitMessage('Exceptional faculty team limit deleted successfully');
+            setLimitMessageType('success');
+        } catch (error) {
+            setLimitMessage(error.response?.data?.message || 'Error deleting exceptional faculty team limit');
+            setLimitMessageType('error');
+        } finally {
+            setFacultyLimitSaving(false);
+        }
     };
 
     const deleteAllDesignationLimits = async () => {
@@ -1208,6 +1354,230 @@ const UserManagement = ({ programme, globalOnly, studentsOnly }) => {
                                 </table>
                             </div>
                         )}
+                    </div>
+                )}
+
+                {/* Exceptional Faculty Team Limits Section */}
+                <hr className="my-8 border-gray-200" />
+                <div className="mb-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                    <div>
+                        <h4 className="text-lg font-bold text-gray-800">Exceptional Faculty Team Limits</h4>
+                        <p className="text-xs text-gray-500 mt-1">
+                            Override designation limits for specific faculty members in this session. Priority: Faculty Limit first, then Designation Limit.
+                        </p>
+                    </div>
+                    <button
+                        type="button"
+                        onClick={handleOpenAddFacultyLimit}
+                        disabled={showAddFacultyLimit}
+                        className="bg-indigo-600 text-white px-4 py-2 rounded hover:bg-indigo-700 disabled:bg-gray-400 font-semibold text-sm transition-colors"
+                    >
+                        + Add Faculty Limit
+                    </button>
+                </div>
+
+                {showAddFacultyLimit && (() => {
+                    const assignedFacultyIds = new Set(facultyLimits.map(item => item.faculty?._id).filter(Boolean));
+                    const availableFaculties = sessionFaculties.filter(f => !assignedFacultyIds.has(f._id));
+                    const chosenFaculty = availableFaculties.find(f => f._id === selectedFacultyId) || null;
+
+                    return (
+                        <div className="bg-slate-50 p-5 rounded-xl border border-slate-200/80 mb-5 space-y-4">
+                            <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                                <div className="flex-1 space-y-1">
+                                    <label className="block text-xs font-bold text-slate-500 uppercase tracking-wider">
+                                        Select Faculty Member
+                                    </label>
+                                    <select
+                                        value={selectedFacultyId}
+                                        onChange={(e) => handleSelectFacultyForLimit(e.target.value)}
+                                        className="w-full px-3 py-2 border rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 font-semibold text-slate-700 bg-white"
+                                    >
+                                        <option value="">-- Choose a faculty member --</option>
+                                        {availableFaculties.map((f) => (
+                                            <option key={f._id} value={f._id}>
+                                                {f.name}{f.designation ? ` — ${f.designation}` : ''} ({f.email || f.username})
+                                            </option>
+                                        ))}
+                                    </select>
+                                    {availableFaculties.length === 0 && (
+                                        <p className="text-xs text-amber-600 mt-1">
+                                            All faculty members in this session already have an exceptional limit assigned.
+                                        </p>
+                                    )}
+                                </div>
+                                {!chosenFaculty && (
+                                    <button
+                                        type="button"
+                                        onClick={() => { setShowAddFacultyLimit(false); setSelectedFacultyId(''); }}
+                                        className="bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded-lg text-sm font-semibold transition-colors"
+                                    >
+                                        Cancel
+                                    </button>
+                                )}
+                            </div>
+
+                            {chosenFaculty && (
+                                <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+                                    <table className="min-w-full divide-y divide-slate-100">
+                                        <thead className="bg-slate-50">
+                                            <tr>
+                                                <th className="py-3 px-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Faculty</th>
+                                                <th className="py-3 px-4 text-center text-xs font-bold text-slate-500 uppercase tracking-wider w-36">Max Teams (UG)</th>
+                                                <th className="py-3 px-4 text-center text-xs font-bold text-slate-500 uppercase tracking-wider w-36">Max Teams (PG)</th>
+                                                <th className="py-3 px-4 text-center text-xs font-bold text-slate-500 uppercase tracking-wider w-36">Actions</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td className="py-3 px-4 text-sm text-slate-800 font-semibold">
+                                                    <div>{chosenFaculty.name}</div>
+                                                    <div className="text-xs text-slate-500 font-normal">
+                                                        {chosenFaculty.designation || 'No Designation'} · {chosenFaculty.email || chosenFaculty.username}
+                                                    </div>
+                                                </td>
+                                                <td className="py-3 px-4 text-center">
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        placeholder="UG"
+                                                        value={newFacultyLimit.ugLimit}
+                                                        onChange={(e) => setNewFacultyLimit(prev => ({ ...prev, ugLimit: e.target.value }))}
+                                                        className="w-20 px-2 py-1 border rounded text-sm text-center focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-800 font-bold"
+                                                    />
+                                                </td>
+                                                <td className="py-3 px-4 text-center">
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        placeholder="PG"
+                                                        value={newFacultyLimit.pgLimit}
+                                                        onChange={(e) => setNewFacultyLimit(prev => ({ ...prev, pgLimit: e.target.value }))}
+                                                        className="w-20 px-2 py-1 border rounded text-sm text-center focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-800 font-bold"
+                                                    />
+                                                </td>
+                                                <td className="py-3 px-4 text-center space-x-2">
+                                                    <button
+                                                        type="button"
+                                                        onClick={handleAddFacultyLimit}
+                                                        disabled={facultyLimitSaving}
+                                                        className="text-emerald-600 hover:text-emerald-800 text-xs font-bold disabled:opacity-50"
+                                                    >
+                                                        {facultyLimitSaving ? 'Saving...' : 'Save'}
+                                                    </button>
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => { setShowAddFacultyLimit(false); setSelectedFacultyId(''); }}
+                                                        className="text-slate-500 hover:text-slate-700 text-xs font-bold"
+                                                    >
+                                                        Cancel
+                                                    </button>
+                                                </td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            )}
+                        </div>
+                    );
+                })()}
+
+                {facultyLimits.length === 0 ? (
+                    <div className="text-center p-8 border border-dashed rounded-lg text-slate-400 text-sm font-medium">
+                        No exceptional faculty team limits configured yet. Click &quot;+ Add Faculty Limit&quot; to override limits for a faculty member.
+                    </div>
+                ) : (
+                    <div className="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+                        <table className="min-w-full divide-y divide-slate-100">
+                            <thead className="bg-slate-50">
+                                <tr>
+                                    <th className="py-3 px-4 text-left text-xs font-bold text-slate-500 uppercase tracking-wider">Faculty</th>
+                                    <th className="py-3 px-4 text-center text-xs font-bold text-slate-500 uppercase tracking-wider w-36">Max Teams (UG)</th>
+                                    <th className="py-3 px-4 text-center text-xs font-bold text-slate-500 uppercase tracking-wider w-36">Max Teams (PG)</th>
+                                    <th className="py-3 px-4 text-center text-xs font-bold text-slate-500 uppercase tracking-wider w-28">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody className="divide-y divide-slate-100">
+                                {facultyLimits.map((item) => {
+                                    const fac = item.faculty || {};
+                                    const isEditing = editingFacultyLimitId === fac._id;
+                                    return (
+                                        <tr key={item._id || fac._id} className="hover:bg-slate-50/50">
+                                            <td className="py-3 px-4 text-sm text-slate-700 font-semibold">
+                                                <div>{fac.name}</div>
+                                                <div className="text-xs text-slate-400 font-normal">
+                                                    {fac.designation || 'No Designation'} · {fac.email || fac.username}
+                                                </div>
+                                            </td>
+                                            <td className="py-3 px-4 text-center">
+                                                {isEditing ? (
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        value={editFacultyLimitValues.ugLimit}
+                                                        onChange={(e) => setEditFacultyLimitValues(prev => ({ ...prev, ugLimit: e.target.value }))}
+                                                        className="w-20 px-2 py-1 border rounded text-sm text-center focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-800 font-bold"
+                                                    />
+                                                ) : (
+                                                    <span className="font-bold text-slate-800">{item.ugLimit}</span>
+                                                )}
+                                            </td>
+                                            <td className="py-3 px-4 text-center">
+                                                {isEditing ? (
+                                                    <input
+                                                        type="number"
+                                                        min="1"
+                                                        value={editFacultyLimitValues.pgLimit}
+                                                        onChange={(e) => setEditFacultyLimitValues(prev => ({ ...prev, pgLimit: e.target.value }))}
+                                                        className="w-20 px-2 py-1 border rounded text-sm text-center focus:outline-none focus:ring-1 focus:ring-indigo-500 text-slate-800 font-bold"
+                                                    />
+                                                ) : (
+                                                    <span className="font-bold text-slate-800">{item.pgLimit}</span>
+                                                )}
+                                            </td>
+                                            <td className="py-3 px-4 text-center space-x-2">
+                                                {isEditing ? (
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleSaveEditFacultyLimit(fac._id)}
+                                                            disabled={facultyLimitSaving}
+                                                            className="text-emerald-600 hover:text-emerald-800 text-xs font-bold disabled:opacity-50"
+                                                        >
+                                                            Save
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => setEditingFacultyLimitId(null)}
+                                                            className="text-slate-500 hover:text-slate-700 text-xs font-bold"
+                                                        >
+                                                            Cancel
+                                                        </button>
+                                                    </>
+                                                ) : (
+                                                    <>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleStartEditFacultyLimit(item)}
+                                                            className="text-indigo-600 hover:text-indigo-800 text-xs font-bold"
+                                                        >
+                                                            Edit
+                                                        </button>
+                                                        <button
+                                                            type="button"
+                                                            onClick={() => handleDeleteFacultyLimit(fac._id)}
+                                                            className="text-rose-600 hover:text-rose-800 text-xs font-bold"
+                                                        >
+                                                            Delete
+                                                        </button>
+                                                    </>
+                                                )}
+                                            </td>
+                                        </tr>
+                                    );
+                                })}
+                            </tbody>
+                        </table>
                     </div>
                 )}
             </div>

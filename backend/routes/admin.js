@@ -76,6 +76,11 @@ router.post('/designation-team-limits', auth, authorize(['admin']), adminControl
 router.delete('/designation-team-limits/all', auth, authorize(['admin']), adminController.deleteAllDesignationTeamLimits);
 router.delete('/designation-team-limits/:designation', auth, authorize(['admin']), adminController.deleteDesignationTeamLimit);
 
+router.get('/faculty-team-limits', auth, authorize(['admin']), adminController.getFacultyTeamLimits);
+router.post('/faculty-team-limits', auth, authorize(['admin']), adminController.addFacultyTeamLimit);
+router.put('/faculty-team-limits/:facultyId', auth, authorize(['admin']), adminController.updateFacultyTeamLimit);
+router.delete('/faculty-team-limits/:facultyId', auth, authorize(['admin']), adminController.deleteFacultyTeamLimit);
+
 // Danger: Delete all teams and related assignments/schedules
 router.delete('/teams', auth, authorize(['admin']), adminController.deleteAllTeams);
 router.delete('/solo-teams', auth, authorize(['admin']), adminController.deleteSoloTeams);

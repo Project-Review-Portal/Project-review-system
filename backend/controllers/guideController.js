@@ -180,8 +180,9 @@ exports.acceptRequest = async (req, res) => {
         const programmeType = isPg ? 'PG' : 'UG';
 
         const guide = await User.findById(guideId);
-        const limitMap = await buildDesignationLimitMap(programmeType);
-        const countMap = await getTeamCountsByGuideIds([guide._id], programmeType);
+        const sessionToUse = team.session || req.sessionId || null;
+        const limitMap = await buildDesignationLimitMap(programmeType, sessionToUse);
+        const countMap = await getTeamCountsByGuideIds([guide._id], programmeType, sessionToUse);
         const currentApprovedCount = countMap.get(guide._id.toString()) || 0;
         const limitStatus = resolveGuideLimitStatus(guide, currentApprovedCount, limitMap);
 

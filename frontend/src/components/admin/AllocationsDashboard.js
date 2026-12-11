@@ -35,7 +35,7 @@ const parseCsvLine = (line) => {
     return result;
 };
 
-const normalizeHeaderKey = (hdr) => String(hdr || '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+const normalizeHeaderKey = (hdr) => String(hdr || '').replace(/\([^)]*\)/g, '').replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
 
 const resolveHeaderIndex = (headers, aliases) => {
     for (let i = 0; i < headers.length; i++) {
@@ -423,40 +423,28 @@ const AllocationsDashboard = ({ programme }) => {
         setHoveredPanel(null);
     };
 
-    // Resolve user by username, email, or name (also supports "Name (RollNo)")
-    const resolveUserFromPool = (rawIdentifier, pool) => {
+    // Resolve user strictly by registration number / username or email
+    const resolveByIdentifier = (rawIdentifier, pool, mode = 'regNo') => {
         const raw = String(rawIdentifier || '').trim();
-        if (!raw) return { user: null, ambiguous: false };
+        if (!raw) return null;
         const lower = raw.toLowerCase();
 
-        const parenMatch = raw.match(/^(.+?)\s*\(([^)]+)\)\s*$/);
-        const parenName = parenMatch ? parenMatch[1].trim().toLowerCase() : null;
-        const parenUser = parenMatch ? parenMatch[2].trim().toLowerCase() : null;
+        if (mode === 'email') {
+            return pool.find(u =>
+                (u.email && u.email.trim().toLowerCase() === lower) ||
+                (u.username && u.username.trim().toLowerCase() === lower)
+            ) || null;
+        }
 
-        const byUser = pool.filter(u =>
-            (u.username && u.username.toLowerCase() === lower) ||
-            (parenUser && u.username && u.username.toLowerCase() === parenUser)
-        );
-        if (byUser.length === 1) return { user: byUser[0], ambiguous: false };
-
-        const byEmail = pool.filter(u => u.email && u.email.toLowerCase() === lower);
-        if (byEmail.length === 1) return { user: byEmail[0], ambiguous: false };
-
-        const byName = pool.filter(u =>
-            (u.name && u.name.trim().toLowerCase() === lower) ||
-            (parenName && u.name && u.name.trim().toLowerCase() === parenName)
-        );
-        if (byName.length === 1) return { user: byName[0], ambiguous: false };
-        if (byName.length > 1) return { user: null, ambiguous: true };
-
-        return { user: null, ambiguous: false };
+        // Reg No lookup (username)
+        return pool.find(u => u.username && u.username.trim().toLowerCase() === lower) || null;
     };
 
     const handleDownloadCsvTemplate = () => {
         const templateRows = [
-            'Team Name,Team Leader Name,Members Name,Guide,Review Panel(Optional)',
-            'Team 1,Peter,"Navin, Tom",Dr. Kate,Panel 1',
-            'Team 2,David,,Dr. Lana,'
+            'Team No,Team Leader Reg No,Members Reg No (Leader should not be in member list),Guide Email,Review Panel(Optional)',
+            '1,2021CS1001,"2021CS1002, 2021CS1003",kate@univ.edu,1',
+            '2,2021CS1004,,lana@univ.edu,'
         ];
         const csvContent = templateRows.join('\n');
         const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
@@ -488,19 +476,20 @@ const AllocationsDashboard = ({ programme }) => {
                 }
 
                 const headersRow = parseCsvLine(lines[0]);
-                const teamNameIdx = resolveHeaderIndex(headersRow, ['teamname', 'team']);
-                const leaderIdx = resolveHeaderIndex(headersRow, ['teamleadername', 'teamleader', 'leadername', 'leader']);
-                const membersIdx = resolveHeaderIndex(headersRow, ['membersname', 'members', 'membernames', 'member']);
-                const guideIdx = resolveHeaderIndex(headersRow, ['guide', 'guidename', 'supervisor']);
-                const panelIdx = resolveHeaderIndex(headersRow, ['reviewpanel', 'reviewpanelname', 'panel', 'panelname']);
+                const teamNameIdx = resolveHeaderIndex(headersRow, ['teamno', 'teamnumber', 'teamname', 'team']);
+                const leaderIdx = resolveHeaderIndex(headersRow, ['teamleaderregno', 'leaderregno', 'teamleaderrollno', 'teamleadername', 'teamleader', 'leader']);
+                const membersIdx = resolveHeaderIndex(headersRow, ['membersregno', 'memberregno', 'membersrollno', 'membersname', 'members', 'membernames', 'member']);
+                const guideIdx = resolveHeaderIndex(headersRow, ['guideemail', 'guideemailid', 'guide', 'guidename', 'supervisor']);
+                const panelIdx = resolveHeaderIndex(headersRow, ['reviewpanel', 'reviewpanelno', 'reviewpanelname', 'panel', 'panelno', 'panelname']);
 
                 if (teamNameIdx === -1 || leaderIdx === -1 || membersIdx === -1 || guideIdx === -1) {
-                    setError('Invalid CSV headers. Required columns: Team Name, Team Leader Name, Members Name, Guide (Review Panel is optional).');
+                    setError('Invalid CSV headers. Required columns: Team No, Team Leader Reg No, Members Reg No, Guide Email (Review Panel is optional).');
                     return;
                 }
 
                 const hasReviewPanelColumn = panelIdx !== -1;
-                const effectiveProg = (getEffectiveProgramme() || 'UG').trim().toLowerCase();
+                const displayProg = getEffectiveProgramme() || 'B.E. CSE';
+                const effectiveProg = displayProg.trim().toLowerCase();
                 const progReviewPanels = reviewPanels.filter(p =>
                     !p.programme || p.programme.trim().toLowerCase() === effectiveProg
                 );
@@ -510,137 +499,154 @@ const AllocationsDashboard = ({ programme }) => {
                     teams.map(t => (t.teamName || '').trim().toLowerCase()).filter(Boolean)
                 );
                 const studentTeamMap = new Map(); // studentId -> teamName
-                const studentNameTeamMap = new Map(); // lowercase name/username -> teamName
+                const studentRegTeamMap = new Map(); // lowercase username -> teamName
                 teams.forEach(t => {
                     if (t.teamLeader) {
                         if (t.teamLeader._id) studentTeamMap.set(String(t.teamLeader._id), t.teamName);
-                        if (t.teamLeader.name) studentNameTeamMap.set(t.teamLeader.name.trim().toLowerCase(), t.teamName);
-                        if (t.teamLeader.username) studentNameTeamMap.set(t.teamLeader.username.trim().toLowerCase(), t.teamName);
+                        if (t.teamLeader.username) studentRegTeamMap.set(t.teamLeader.username.trim().toLowerCase(), t.teamName);
                     }
                     (t.members || []).forEach(m => {
                         if (!m) return;
                         if (m._id) studentTeamMap.set(String(m._id), t.teamName);
-                        if (m.name) studentNameTeamMap.set(m.name.trim().toLowerCase(), t.teamName);
-                        if (m.username) studentNameTeamMap.set(m.username.trim().toLowerCase(), t.teamName);
+                        if (m.username) studentRegTeamMap.set(m.username.trim().toLowerCase(), t.teamName);
                     });
                 });
 
                 const seenCsvTeamNames = new Set();
                 const seenCsvStudents = new Map(); // studentId -> teamName
-                const seenCsvStudentTokens = new Map(); // lowercase raw name/roll -> teamName
+                const seenCsvStudentTokens = new Map(); // lowercase raw roll -> teamName
 
                 const parsedRows = [];
                 for (let i = 1; i < lines.length; i++) {
                     const cols = parseCsvLine(lines[i]);
                     if (cols.every(c => !c.trim())) continue;
 
-                    const teamName = (cols[teamNameIdx] || '').trim();
-                    const teamLeaderName = (cols[leaderIdx] || '').trim();
+                    const rawTeamNo = (cols[teamNameIdx] || '').trim();
+                    const teamLeaderRegNo = (cols[leaderIdx] || '').trim();
                     const rawMembersText = (cols[membersIdx] || '').trim();
-                    const membersNames = rawMembersText
+                    const membersRegNos = rawMembersText
                         ? rawMembersText.split(/[;,]/).map(s => s.trim()).filter(Boolean)
                         : [];
-                    const guideName = (cols[guideIdx] || '').trim();
-                    const reviewPanelName = hasReviewPanelColumn ? (cols[panelIdx] || '').trim() : '';
+                    const guideEmail = (cols[guideIdx] || '').trim();
+                    const rawPanelNo = hasReviewPanelColumn ? (cols[panelIdx] || '').trim() : '';
 
                     const rowErrors = [];
-                    const teamNameKey = teamName.toLowerCase();
-                    if (!teamName) {
-                        rowErrors.push('Team Name is required');
-                    } else if (existingTeamNames.has(teamNameKey)) {
-                        rowErrors.push(`Team "${teamName}" already exists`);
-                    } else if (seenCsvTeamNames.has(teamNameKey)) {
-                        rowErrors.push(`Duplicate Team Name "${teamName}" in CSV`);
+                    let teamName = '';
+                    if (!rawTeamNo) {
+                        rowErrors.push('Team No is required');
+                    } else if (!/^\d+$/.test(rawTeamNo)) {
+                        rowErrors.push(`Team No "${rawTeamNo}" must be a positive integer (e.g. 1, 2)`);
+                        teamName = rawTeamNo;
                     } else {
-                        seenCsvTeamNames.add(teamNameKey);
+                        teamName = `${displayProg} Team ${parseInt(rawTeamNo, 10)}`;
+                        const teamNameKey = teamName.toLowerCase();
+                        if (existingTeamNames.has(teamNameKey)) {
+                            rowErrors.push(`Team "${teamName}" already exists`);
+                        } else if (seenCsvTeamNames.has(teamNameKey)) {
+                            rowErrors.push(`Duplicate Team "${teamName}" in CSV`);
+                        } else {
+                            seenCsvTeamNames.add(teamNameKey);
+                        }
                     }
 
                     let resolvedGuide = null;
-                    if (guideName && guideName.toLowerCase() !== 'no guide') {
-                        const { user: gUser, ambiguous } = resolveUserFromPool(guideName, guides);
+                    if (guideEmail && guideEmail.toLowerCase() !== 'no guide') {
+                        const gUser = resolveByIdentifier(guideEmail, guides, 'email');
                         if (!gUser) {
-                            rowErrors.push(ambiguous ? `Multiple guides match "${guideName}"` : `Guide "${guideName}" not found`);
+                            rowErrors.push(`Guide email "${guideEmail}" not found`);
                         } else {
                             resolvedGuide = gUser;
                         }
                     }
 
                     let resolvedPanel = null;
-                    if (hasReviewPanelColumn && reviewPanelName && reviewPanelName.toLowerCase() !== 'no panel') {
-                        resolvedPanel = progReviewPanels.find(p =>
-                            (p.name || '').trim().toLowerCase() === reviewPanelName.toLowerCase()
-                        );
-                        if (!resolvedPanel) {
-                            rowErrors.push(`Review Panel "${reviewPanelName}" not found`);
+                    let resolvedPanelLabel = '';
+                    if (hasReviewPanelColumn && rawPanelNo && rawPanelNo.toLowerCase() !== 'no panel') {
+                        if (!/^\d+$/.test(rawPanelNo)) {
+                            rowErrors.push(`Review Panel "${rawPanelNo}" must be an integer (e.g. 1, 2)`);
+                            resolvedPanelLabel = rawPanelNo;
+                        } else {
+                            const expectedPanelName = `${displayProg} Panel ${parseInt(rawPanelNo, 10)}`;
+                            resolvedPanel = progReviewPanels.find(p =>
+                                (p.name || '').trim().toLowerCase() === expectedPanelName.toLowerCase()
+                            );
+                            if (!resolvedPanel) {
+                                rowErrors.push(`Review Panel "${expectedPanelName}" not found`);
+                                resolvedPanelLabel = expectedPanelName;
+                            } else {
+                                resolvedPanelLabel = resolvedPanel.name;
+                            }
                         }
                     }
 
-                    // Validate Team Leader (must be registered in programme/session & not already in any team)
+                    // Validate Team Leader by Reg No
                     let leaderUser = null;
-                    if (!teamLeaderName) {
-                        rowErrors.push('Team Leader Name is required');
+                    if (!teamLeaderRegNo) {
+                        rowErrors.push('Team Leader Reg No is required');
                     } else if (students.length > 0) {
-                        const resolved = resolveUserFromPool(teamLeaderName, students);
-                        if (!resolved.user) {
-                            rowErrors.push(resolved.ambiguous ? `Multiple students match "${teamLeaderName}"` : `Leader "${teamLeaderName}" not found`);
+                        leaderUser = resolveByIdentifier(teamLeaderRegNo, students, 'regNo');
+                        if (!leaderUser) {
+                            rowErrors.push(`Team Leader Reg No "${teamLeaderRegNo}" not found`);
                         } else {
-                            leaderUser = resolved.user;
                             const lId = String(leaderUser._id);
                             const inOtherTeam = studentTeamMap.get(lId);
                             const dupCsvTeam = seenCsvStudents.get(lId);
                             if (inOtherTeam) {
-                                rowErrors.push(`Leader "${leaderUser.name}" already in "${inOtherTeam}"`);
+                                rowErrors.push(`Leader "${leaderUser.username}" already in "${inOtherTeam}"`);
                             } else if (dupCsvTeam) {
-                                rowErrors.push(`Leader "${leaderUser.name}" duplicated in CSV ("${dupCsvTeam}")`);
+                                rowErrors.push(`Leader "${leaderUser.username}" duplicated in CSV ("${dupCsvTeam}")`);
                             } else if (teamName) {
                                 seenCsvStudents.set(lId, teamName);
                             }
                         }
                     } else {
-                        const key = teamLeaderName.toLowerCase();
-                        const inOtherTeam = studentNameTeamMap.get(key);
+                        const key = teamLeaderRegNo.toLowerCase();
+                        const inOtherTeam = studentRegTeamMap.get(key);
                         const dupCsvTeam = seenCsvStudentTokens.get(key);
                         if (inOtherTeam) {
-                            rowErrors.push(`Leader "${teamLeaderName}" already in "${inOtherTeam}"`);
+                            rowErrors.push(`Leader "${teamLeaderRegNo}" already in "${inOtherTeam}"`);
                         } else if (dupCsvTeam) {
-                            rowErrors.push(`Leader "${teamLeaderName}" duplicated in CSV ("${dupCsvTeam}")`);
+                            rowErrors.push(`Leader "${teamLeaderRegNo}" duplicated in CSV ("${dupCsvTeam}")`);
                         } else if (teamName) {
                             seenCsvStudentTokens.set(key, teamName);
                         }
                     }
 
-                    // Validate Members (must be registered in programme/session & not already in any team)
-                    if (membersNames.length > 0) {
-                        membersNames.forEach(mName => {
+                    // Validate Members by Reg No
+                    const resolvedMemberLabels = [];
+                    if (membersRegNos.length > 0) {
+                        membersRegNos.forEach(mReg => {
                             if (students.length > 0) {
-                                const resolved = resolveUserFromPool(mName, students);
-                                if (!resolved.user) {
-                                    rowErrors.push(resolved.ambiguous ? `Multiple students match "${mName}"` : `Member "${mName}" not found`);
+                                const mUser = resolveByIdentifier(mReg, students, 'regNo');
+                                if (!mUser) {
+                                    rowErrors.push(`Member Reg No "${mReg}" not found`);
+                                    resolvedMemberLabels.push(mReg);
                                 } else {
-                                    const mUser = resolved.user;
                                     const mId = String(mUser._id);
                                     if (leaderUser && mId === String(leaderUser._id)) {
                                         return;
                                     }
+                                    resolvedMemberLabels.push(`${mUser.name} (${mUser.username})`);
                                     const inOtherTeam = studentTeamMap.get(mId);
                                     const dupCsvTeam = seenCsvStudents.get(mId);
                                     if (inOtherTeam) {
-                                        rowErrors.push(`Member "${mUser.name}" already in "${inOtherTeam}"`);
+                                        rowErrors.push(`Member "${mUser.username}" already in "${inOtherTeam}"`);
                                     } else if (dupCsvTeam) {
-                                        rowErrors.push(`Member "${mUser.name}" duplicated in CSV ("${dupCsvTeam}")`);
+                                        rowErrors.push(`Member "${mUser.username}" duplicated in CSV ("${dupCsvTeam}")`);
                                     } else if (teamName) {
                                         seenCsvStudents.set(mId, teamName);
                                     }
                                 }
                             } else {
-                                const key = mName.toLowerCase();
-                                if (key === teamLeaderName.toLowerCase()) return;
-                                const inOtherTeam = studentNameTeamMap.get(key);
+                                const key = mReg.toLowerCase();
+                                if (key === teamLeaderRegNo.toLowerCase()) return;
+                                resolvedMemberLabels.push(mReg);
+                                const inOtherTeam = studentRegTeamMap.get(key);
                                 const dupCsvTeam = seenCsvStudentTokens.get(key);
                                 if (inOtherTeam) {
-                                    rowErrors.push(`Member "${mName}" already in "${inOtherTeam}"`);
+                                    rowErrors.push(`Member "${mReg}" already in "${inOtherTeam}"`);
                                 } else if (dupCsvTeam) {
-                                    rowErrors.push(`Member "${mName}" duplicated in CSV ("${dupCsvTeam}")`);
+                                    rowErrors.push(`Member "${mReg}" duplicated in CSV ("${dupCsvTeam}")`);
                                 } else if (teamName) {
                                     seenCsvStudentTokens.set(key, teamName);
                                 }
@@ -650,15 +656,17 @@ const AllocationsDashboard = ({ programme }) => {
 
                     parsedRows.push({
                         rowNumber: i + 1,
+                        rawTeamNo,
                         teamName,
-                        teamLeaderName,
-                        membersNames,
-                        rawMembersText,
-                        guideName,
-                        reviewPanelName,
+                        teamLeaderRegNo,
+                        resolvedLeaderDisplay: leaderUser ? `${leaderUser.name} (${leaderUser.username})` : teamLeaderRegNo,
+                        membersRegNos,
+                        rawMembersText: resolvedMemberLabels.length > 0 ? resolvedMemberLabels.join(', ') : rawMembersText,
+                        guideEmail,
+                        rawPanelNo,
                         hasReviewPanelColumn,
-                        resolvedGuideName: resolvedGuide?.name || '',
-                        resolvedPanelName: resolvedPanel?.name || '',
+                        resolvedGuideName: resolvedGuide ? `${resolvedGuide.name} (${resolvedGuide.email || resolvedGuide.username})` : '',
+                        resolvedPanelName: resolvedPanelLabel,
                         errors: rowErrors
                     });
                 }
@@ -712,11 +720,12 @@ const AllocationsDashboard = ({ programme }) => {
                 programme: getEffectiveProgramme(),
                 rows: validRows.map(r => ({
                     rowNumber: r.rowNumber,
+                    teamNo: r.rawTeamNo,
                     teamName: r.teamName,
-                    teamLeaderName: r.teamLeaderName,
-                    membersNames: r.membersNames,
-                    guideName: r.guideName,
-                    reviewPanelName: r.reviewPanelName,
+                    teamLeaderRegNo: r.teamLeaderRegNo,
+                    membersRegNos: r.membersRegNos,
+                    guideEmail: r.guideEmail,
+                    reviewPanelNo: r.rawPanelNo,
                     hasReviewPanelColumn: r.hasReviewPanelColumn
                 }))
             };
@@ -860,9 +869,9 @@ const AllocationsDashboard = ({ programme }) => {
                                 <tr className="text-left font-bold text-blue-200 uppercase tracking-wider">
                                     <th className="px-3 py-2 text-center w-10">SNo</th>
                                     <th className="px-3 py-2">Team Name</th>
-                                    <th className="px-3 py-2">Team Leader Name</th>
-                                    <th className="px-3 py-2">Members Name</th>
-                                    <th className="px-3 py-2">Guide</th>
+                                    <th className="px-3 py-2">Team Leader (Reg No)</th>
+                                    <th className="px-3 py-2">Members (Reg No)</th>
+                                    <th className="px-3 py-2">Guide (Email)</th>
                                     <th className="px-3 py-2">Review Panel</th>
                                 </tr>
                             </thead>
@@ -885,17 +894,17 @@ const AllocationsDashboard = ({ programme }) => {
                                                 <span>{row.teamName || '—'}</span>
                                             </td>
                                             <td className={`px-3 py-2 ${isInvalid ? 'text-rose-100' : 'text-slate-200'}`}>
-                                                {row.teamLeaderName || '—'}
+                                                {row.resolvedLeaderDisplay || '—'}
                                             </td>
                                             <td className={`px-3 py-2 ${isInvalid ? 'text-rose-200' : 'text-slate-300'}`}>
                                                 {row.rawMembersText || '—'}
                                             </td>
                                             <td className={`px-3 py-2 ${isInvalid ? 'text-rose-100' : 'text-slate-200'}`}>
-                                                {row.resolvedGuideName || row.guideName || '—'}
+                                                {row.resolvedGuideName || row.guideEmail || '—'}
                                             </td>
                                             <td className={`px-3 py-2 ${isInvalid ? 'text-rose-200' : 'text-slate-300'}`}>
                                                 {csvPreview.hasReviewPanelColumn
-                                                    ? (row.resolvedPanelName || row.reviewPanelName || '—')
+                                                    ? (row.resolvedPanelName || row.rawPanelNo || '—')
                                                     : <span className="text-slate-400 italic">Not in CSV</span>}
                                             </td>
                                         </tr>
