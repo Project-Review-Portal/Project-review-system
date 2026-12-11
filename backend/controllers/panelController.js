@@ -300,7 +300,14 @@ exports.getPanelReviewSchedules = async (req, res) => {
             console.log('User has panel role, finding review schedules for their panels');
 
             // Find the panel(s) the current user is a member of
-            const panels = await Panel.find({ members: userId });
+            const mongoose = require('mongoose');
+            const selectedPanelId = req.headers['x-selected-panel-id'];
+            const panelQuery = { members: userId };
+            if (req.sessionId) panelQuery.session = req.sessionId;
+            if (selectedPanelId && mongoose.Types.ObjectId.isValid(selectedPanelId)) {
+                panelQuery._id = selectedPanelId;
+            }
+            const panels = await Panel.find(panelQuery);
 
             if (panels.length === 0) {
                 console.log('No panels found for panel member');
@@ -454,9 +461,17 @@ exports.getAssignedTeamsForPanel = async (req, res) => {
         if (userRole === 'panel' || rolesArray.includes('panel')) {
             // For panel members, find teams assigned to their panels using Team.panel for source of truth
             console.log('User is a panel member, finding teams assigned to their panels');
+            const mongoose = require('mongoose');
+            const selectedPanelId = req.headers['x-selected-panel-id'];
             const panelQuery = { members: userId };
             if (selectedProgramme) {
                 panelQuery.programme = selectedProgramme;
+            }
+            if (req.sessionId) {
+                panelQuery.session = req.sessionId;
+            }
+            if (selectedPanelId && mongoose.Types.ObjectId.isValid(selectedPanelId)) {
+                panelQuery._id = selectedPanelId;
             }
             const panels = await Panel.find(panelQuery)
                 .populate('members', 'username name designation email memberType')

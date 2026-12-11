@@ -103,6 +103,42 @@ router.delete('/coordinator/viva-panel/:id', auth, authorize(['coordinator']), p
 router.get('/coordinator/viva-teams', auth, authorize(['coordinator', 'assistant coordinator']), panelController.getCoordinatorVivaTeams);
 router.post('/coordinator/assign-viva-panel', auth, authorize(['coordinator']), panelController.assignVivaPanelToTeam);
 
+// Panel member status (returns all panels where user is a member in programme & session)
+router.get('/member/panel-status', auth, authorize(['panel', 'guide', 'coordinator', 'assistant coordinator', 'admin']), async (req, res) => {
+    try {
+        const userId = req.user.id;
+        let userProgramme = req.headers['x-selected-programme'] || 'B.E. CSE';
+        if (typeof userProgramme === 'string') {
+            userProgramme = userProgramme.split(',')[0].trim();
+        }
+        if (userProgramme.toLowerCase() === 'ug' || userProgramme === 'B.E COMPUTER SCIENCE AND ENGINEERING') {
+            userProgramme = 'B.E. CSE';
+        }
+
+        const Panel = require('../models/Panel');
+        const query = {
+            members: userId,
+            programme: userProgramme
+        };
+        if (req.sessionId) {
+            query.session = req.sessionId;
+        }
+
+        const panels = await Panel.find(query)
+            .populate('members', 'username name')
+            .populate('coordinator', 'username name');
+
+        res.json({
+            hasPanel: panels.length > 0,
+            panels,
+            programme: userProgramme
+        });
+    } catch (error) {
+        console.error('Error checking panel member status:', error);
+        res.status(500).json({ message: 'Server error' });
+    }
+});
+
 // Debug route for coordinators to check their panel assignment
 router.get('/coordinator/panel-status', auth, authorize(['coordinator', 'assistant coordinator', 'admin']), async (req, res) => {
     console.log("entered-----------")

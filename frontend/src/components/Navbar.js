@@ -266,7 +266,7 @@ const Navbar = ({ user, onLogout, activeProgramme }) => {
                     : user.role.charAt(0).toUpperCase() + user.role.slice(1);
             userRoleText = `${roleLabel} (${displayProg})`;
 
-            if (['coordinator', 'assistant coordinator'].includes(user.role)) {
+            if (['coordinator', 'assistant coordinator', 'panel'].includes(user.role)) {
                 try {
                     coordinatorPanels = JSON.parse(localStorage.getItem('coordinatorPanels') || '[]');
                     activePanelId = localStorage.getItem('selectedPanelId') || '';

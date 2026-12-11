@@ -160,10 +160,13 @@ const RoleSelection = () => {
     const handleRoleSelect = async (roleObj) => {
         setLoading(true);
         try {
-            // If the role is coordinator or assistant coordinator, check if they have multiple panels
-            if (roleObj.role === 'coordinator' || roleObj.role === 'assistant coordinator') {
+            // Check if coordinator, assistant coordinator, or panel member has multiple panels
+            if (['coordinator', 'assistant coordinator', 'panel'].includes(roleObj.role)) {
                 const token = localStorage.getItem('token');
-                const panelsRes = await axios.get(`${SERVER_API_KEY}/api/panels/coordinator/panel-status`, {
+                const panelStatusEndpoint = roleObj.role === 'panel'
+                    ? `${SERVER_API_KEY}/api/panels/member/panel-status`
+                    : `${SERVER_API_KEY}/api/panels/coordinator/panel-status`;
+                const panelsRes = await axios.get(panelStatusEndpoint, {
                     headers: {
                         Authorization: `Bearer ${token}`,
                         'x-selected-programme': roleObj.programme,
@@ -205,7 +208,11 @@ const RoleSelection = () => {
 
             // Navigate based on the selected role
             if (roleObj.role === 'coordinator' || roleObj.role === 'assistant coordinator') {
-                navigate('/coordinator-dashboard/review-schedule');
+                if (pendingRoleObj.role === 'panel') {
+            navigate('/panel-dashboard');
+        } else {
+            navigate('/coordinator-dashboard/review-schedule');
+        }
             } else if (roleObj.role === 'guide') {
                 navigate('/guide-dashboard');
             } else if (roleObj.role === 'panel') {
@@ -237,7 +244,11 @@ const RoleSelection = () => {
         localStorage.setItem('selectedPanelName', panel.name);
         localStorage.setItem('coordinatorPanels', JSON.stringify(panelsToSelect));
 
-        navigate('/coordinator-dashboard/review-schedule');
+        if (pendingRoleObj.role === 'panel') {
+            navigate('/panel-dashboard');
+        } else {
+            navigate('/coordinator-dashboard/review-schedule');
+        }
     };
 
     const getRoleDisplayName = (role) => {
@@ -357,7 +368,10 @@ const RoleSelection = () => {
                     <div className="text-center">
                         <h2 className="text-2xl font-bold text-slate-100 tracking-tight mb-1">Select Panel</h2>
                         <p className="text-slate-500 text-xs">
-                            You coordinate multiple panels for this programme in <strong className="text-slate-800">{selectedSession?.name}</strong>. Choose one to monitor:
+                            {pendingRoleObj?.role === 'panel'
+                                ? 'You are a member of multiple panels for this programme in '
+                                : 'You coordinate multiple panels for this programme in '}
+                            <strong className="text-slate-200">{selectedSession?.name}</strong>. Choose one to monitor:
                         </p>
                     </div>
 
