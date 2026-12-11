@@ -1,6 +1,7 @@
 const path = require('path');
 const fs = require('fs');
 const mongoose = require('mongoose');
+const MaterialComponent = require('../models/MaterialComponent');
 const MaterialSetting = require('../models/MaterialSetting');
 const FinalReport = require('../models/FinalReport');
 const Panel = require('../models/Panel');
@@ -26,6 +27,164 @@ const normalizeProgramme = (prog) => {
     return clean;
 };
 
+// Helper — build coordinator scope query matching programme, session, and active panel
+const buildCoordinatorScopeQuery = async (req, userId, programme) => {
+    const panelId = req.query.panelId || req.headers['x-selected-panel-id'];
+    const sessionFilter = req.sessionId ? { session: req.sessionId } : {};
+    const query = {
+        programme: programmeRegex(programme),
+        ...sessionFilter
+    };
+
+    if (panelId && mongoose.Types.ObjectId.isValid(panelId)) {
+        const panelDoc = await Panel.findOne({
+            _id: panelId,
+            $or: [{ coordinator: userId }, { assistantCoordinators: userId }]
+        });
+        if (panelDoc) {
+            query.panel = panelDoc._id;
+        } else {
+            query.createdBy = userId;
+            query.panel = panelId;
+        }
+    } else {
+        query.createdBy = userId;
+    }
+    return query;
+};
+
+// Helper — resolve panelId when coordinator creates a component or requirement
+const resolveCoordinatorPanelId = async (req, userId, programme, explicitPanelId) => {
+    const sessionFilter = req.sessionId ? { session: req.sessionId } : {};
+    const headerPanelId = req.headers['x-selected-panel-id'];
+    let resolvedPanelId = explicitPanelId || (headerPanelId && mongoose.Types.ObjectId.isValid(headerPanelId) ? headerPanelId : null);
+
+    if (!resolvedPanelId) {
+        const panel = await Panel.findOne({
+            $or: [{ coordinator: userId }, { assistantCoordinators: userId }],
+            panelType: { $ne: 'viva' },
+            programme: programmeRegex(programme),
+            ...sessionFilter
+        });
+        resolvedPanelId = panel ? panel._id : null;
+    }
+    return resolvedPanelId;
+};
+
+// ---------------------------------------------------------------------------
+// GET /api/materials/components
+// Coordinator only — returns components created for their current programme/panel
+// ---------------------------------------------------------------------------
+exports.getMaterialComponents = async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const rawProgramme = req.headers['programme'] || req.headers['x-selected-programme'] || req.user.programme || 'UG';
+        const programme = normalizeProgramme(rawProgramme);
+        const query = await buildCoordinatorScopeQuery(req, userId, programme);
+
+        const components = await MaterialComponent.find(query)
+            .populate('panel', 'name')
+            .sort({ createdAt: 1 });
+        res.json(components);
+    } catch (error) {
+        console.error('Error fetching material components:', error);
+        res.status(500).json({ message: 'Server Error' });
+    }
+};
+
+// ---------------------------------------------------------------------------
+// POST /api/materials/components
+// Coordinator only — create a new material component
+// ---------------------------------------------------------------------------
+exports.createMaterialComponent = async (req, res) => {
+    try {
+        const { name, panelId } = req.body;
+        if (!name || !String(name).trim()) {
+            return res.status(400).json({ message: 'Component name is required.' });
+        }
+        const userId = req.user.id;
+        const rawProgramme = req.headers['programme'] || req.headers['x-selected-programme'] || req.user.programme;
+        const programme = normalizeProgramme(rawProgramme);
+        const resolvedPanelId = await resolveCoordinatorPanelId(req, userId, programme, panelId);
+
+        const component = new MaterialComponent({
+            panel: resolvedPanelId,
+            programme,
+            name: String(name).trim(),
+            createdBy: userId,
+            session: req.sessionId || null
+        });
+
+        await component.save();
+        await component.populate('panel', 'name');
+        res.status(201).json(component);
+    } catch (error) {
+        console.error('Error creating material component:', error);
+        res.status(500).json({ message: 'Server Error' });
+    }
+};
+
+// ---------------------------------------------------------------------------
+// PUT /api/materials/components/:id
+// Coordinator only — update component name
+// ---------------------------------------------------------------------------
+exports.updateMaterialComponent = async (req, res) => {
+    try {
+        const { name } = req.body;
+        const { id } = req.params;
+        if (!name || !String(name).trim()) {
+            return res.status(400).json({ message: 'Component name is required.' });
+        }
+
+        const component = await MaterialComponent.findById(id);
+        if (!component) {
+            return res.status(404).json({ message: 'Component not found.' });
+        }
+        if (component.createdBy.toString() !== req.user.id.toString()) {
+            return res.status(403).json({ message: 'Not authorized to update this component.' });
+        }
+
+        component.name = String(name).trim();
+        await component.save();
+        await component.populate('panel', 'name');
+        res.json(component);
+    } catch (error) {
+        console.error('Error updating material component:', error);
+        res.status(500).json({ message: 'Server Error' });
+    }
+};
+
+// ---------------------------------------------------------------------------
+// DELETE /api/materials/components/:id
+// Coordinator only — delete component and cascade delete its requirements & uploads
+// ---------------------------------------------------------------------------
+exports.deleteMaterialComponent = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const component = await MaterialComponent.findById(id);
+        if (!component) {
+            return res.status(404).json({ message: 'Component not found.' });
+        }
+        if (component.createdBy.toString() !== req.user.id.toString()) {
+            return res.status(403).json({ message: 'Not authorized to delete this component.' });
+        }
+
+        const childSettings = await MaterialSetting.find({ component: id }).select('_id');
+        const childIds = childSettings.map(s => s._id);
+
+        if (childIds.length > 0) {
+            await FinalReport.deleteMany({ materialSetting: { $in: childIds } });
+            await MaterialSetting.deleteMany({ _id: { $in: childIds } });
+        }
+        await component.deleteOne();
+
+        res.json({ message: 'Component and its requirements deleted successfully.' });
+    } catch (error) {
+        console.error('Error deleting material component:', error);
+        res.status(500).json({ message: 'Server Error' });
+    }
+};
+
 // ---------------------------------------------------------------------------
 // GET /api/materials/settings
 // Coordinator only — returns settings they created for their current programme
@@ -36,30 +195,11 @@ exports.getMaterialSettings = async (req, res) => {
         const userId = req.user.id;
         const rawProgramme = req.headers['programme'] || req.headers['x-selected-programme'] || req.user.programme || 'UG';
         const programme = normalizeProgramme(rawProgramme);
-        const panelId = req.query.panelId || req.headers['x-selected-panel-id'];
+        const query = await buildCoordinatorScopeQuery(req, userId, programme);
 
-        const sessionFilter = req.sessionId ? { session: req.sessionId } : {};
-        const query = {
-            programme: programmeRegex(programme),
-            ...sessionFilter
-        };
-
-        if (panelId && mongoose.Types.ObjectId.isValid(panelId)) {
-            const panelDoc = await Panel.findOne({
-                _id: panelId,
-                $or: [{ coordinator: userId }, { assistantCoordinators: userId }]
-            });
-            if (panelDoc) {
-                query.panel = panelDoc._id;
-            } else {
-                query.createdBy = userId;
-                query.panel = panelId;
-            }
-        } else {
-            query.createdBy = userId;
-        }
-
-        const settings = await MaterialSetting.find(query).populate('panel', 'name');
+        const settings = await MaterialSetting.find(query)
+            .populate('panel', 'name')
+            .populate('component', '_id name');
         res.json(settings);
     } catch (error) {
         console.error('Error fetching material settings:', error);
@@ -70,11 +210,11 @@ exports.getMaterialSettings = async (req, res) => {
 // ---------------------------------------------------------------------------
 // POST /api/materials/settings
 // Coordinator only — create a new material requirement setting
-// Body: { name, fileType: string[], isRequired, panelId? }
+// Body: { name, fileType: string[], isRequired, panelId?, componentId? }
 // ---------------------------------------------------------------------------
 exports.createMaterialSetting = async (req, res) => {
     try {
-        const { name, fileType, isRequired, panelId } = req.body;
+        const { name, fileType, isRequired, panelId, componentId, component } = req.body;
         const userId = req.user.id;
         const rawProgramme = req.headers['programme'] || req.headers['x-selected-programme'] || req.user.programme;
         const programme = normalizeProgramme(rawProgramme);
@@ -86,23 +226,12 @@ exports.createMaterialSetting = async (req, res) => {
                 ? fileType.split(',').map(t => t.trim().toLowerCase()).filter(Boolean)
                 : [];
 
-        const sessionFilter = req.sessionId ? { session: req.sessionId } : {};
-        const headerPanelId = req.headers['x-selected-panel-id'];
-        let resolvedPanelId = panelId || (headerPanelId && mongoose.Types.ObjectId.isValid(headerPanelId) ? headerPanelId : null);
-
-        // If no panelId provided, auto-lookup the coordinator's panel for this programme
-        if (!resolvedPanelId) {
-            const panel = await Panel.findOne({
-                $or: [{ coordinator: userId }, { assistantCoordinators: userId }],
-                panelType: { $ne: 'viva' },
-                programme: programmeRegex(programme),
-                ...sessionFilter
-            });
-            resolvedPanelId = panel ? panel._id : null;
-        }
+        const resolvedPanelId = await resolveCoordinatorPanelId(req, userId, programme, panelId);
+        const resolvedComponentId = componentId || component || null;
 
         const setting = new MaterialSetting({
             panel: resolvedPanelId,
+            component: resolvedComponentId && mongoose.Types.ObjectId.isValid(resolvedComponentId) ? resolvedComponentId : null,
             programme,
             name,
             fileType: normalisedFileType,
@@ -113,6 +242,7 @@ exports.createMaterialSetting = async (req, res) => {
 
         await setting.save();
         await setting.populate('panel', 'name');
+        await setting.populate('component', '_id name');
         res.status(201).json(setting);
     } catch (error) {
         console.error('Error creating material setting:', error);
@@ -126,7 +256,7 @@ exports.createMaterialSetting = async (req, res) => {
 // ---------------------------------------------------------------------------
 exports.updateMaterialSetting = async (req, res) => {
     try {
-        const { name, fileType, isRequired } = req.body;
+        const { name, fileType, isRequired, componentId, component } = req.body;
         const { id } = req.params;
 
         const setting = await MaterialSetting.findById(id);
@@ -148,9 +278,14 @@ exports.updateMaterialSetting = async (req, res) => {
         setting.name = name;
         setting.fileType = normalisedFileType;
         setting.isRequired = isRequired;
+        if (componentId !== undefined || component !== undefined) {
+            const nextComp = componentId || component;
+            setting.component = nextComp && mongoose.Types.ObjectId.isValid(nextComp) ? nextComp : null;
+        }
 
         await setting.save();
         await setting.populate('panel', 'name');
+        await setting.populate('component', '_id name');
         res.json(setting);
     } catch (error) {
         console.error('Error updating material setting:', error);
@@ -210,40 +345,48 @@ exports.getStudentRequirements = async (req, res) => {
         }
 
         let settings = [];
+        let components = [];
+        const progFilter = programmeRegex(normalizeProgramme(team.programme || 'UG'));
 
         if (team.panel && team.panel.coordinator) {
-            // Strict path: find settings specifically for this team's panel
-            settings = await MaterialSetting.find({
+            // Strict path: find components & settings specifically for this team's panel
+            const strictQuery = {
                 createdBy: team.panel.coordinator,
                 panel: team.panel._id,
-                programme: programmeRegex(normalizeProgramme(team.programme || 'UG')),
+                programme: progFilter,
                 ...sessionFilter
-            });
+            };
+            components = await MaterialComponent.find(strictQuery).sort({ createdAt: 1 });
+            settings = await MaterialSetting.find(strictQuery).populate('component', '_id name');
 
-            // Fallback: only include legacy coordinator settings that have no specific panel assigned (panel: null)
-            if (settings.length === 0) {
-                settings = await MaterialSetting.find({
+            // Fallback: only include legacy coordinator settings/components that have no specific panel assigned (panel: null)
+            if (settings.length === 0 && components.length === 0) {
+                const legacyQuery = {
                     createdBy: team.panel.coordinator,
                     $or: [{ panel: null }, { panel: { $exists: false } }],
-                    programme: programmeRegex(normalizeProgramme(team.programme || 'UG')),
+                    programme: progFilter,
                     ...sessionFilter
-                });
+                };
+                components = await MaterialComponent.find(legacyQuery).sort({ createdAt: 1 });
+                settings = await MaterialSetting.find(legacyQuery).populate('component', '_id name');
             }
         } else {
             // No panel assigned yet — try to find settings without a specific panel for programme only
-            settings = await MaterialSetting.find({
+            const fallbackQuery = {
                 $or: [{ panel: null }, { panel: { $exists: false } }],
-                programme: programmeRegex(normalizeProgramme(team.programme)),
+                programme: progFilter,
                 ...sessionFilter
-            });
+            };
+            components = await MaterialComponent.find(fallbackQuery).sort({ createdAt: 1 });
+            settings = await MaterialSetting.find(fallbackQuery).populate('component', '_id name');
         }
 
         // Populate materialSetting so frontend can compare by _id safely
         const uploads = await FinalReport.find({ team: team._id, ...sessionFilter })
-            .populate('materialSetting', '_id name fileType isRequired');
+            .populate('materialSetting', '_id name fileType isRequired component');
 
-        console.log(`[getStudentRequirements] team=${team._id} settings=${settings.length} uploads=${uploads.length}`);
-        res.json({ settings, uploads });
+        console.log(`[getStudentRequirements] team=${team._id} components=${components.length} settings=${settings.length} uploads=${uploads.length}`);
+        res.json({ components, settings, uploads });
     } catch (error) {
         console.error('Error fetching student requirements:', error);
         res.status(500).json({ message: 'Server Error' });
@@ -509,7 +652,7 @@ exports.getTeamsMaterials = async (req, res) => {
                     { panel: { $in: targetPanelIds } },
                     { panel: null, createdBy: userId }
                 ]
-            }).populate('panel', 'name');
+            }).populate('panel', 'name').populate('component', '_id name');
 
         } else if (role === 'guide') {
             // Guide: Find teams where this user is the approved guide in current session
@@ -542,7 +685,7 @@ exports.getTeamsMaterials = async (req, res) => {
                         { panel: { $in: targetPanelIds } },
                         { panel: null } 
                     ]
-                }).populate('panel', 'name');
+                }).populate('panel', 'name').populate('component', '_id name');
             }
         }
 
