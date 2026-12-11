@@ -29,6 +29,11 @@ const attendanceSchema = new mongoose.Schema({
             default: 0,
             min: 0
         },
+        reviewHours: {
+            type: Map,
+            of: Number,
+            default: {}
+        },
         attendancePercentage: {
             type: Number,
             default: 0,

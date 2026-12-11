@@ -12,8 +12,17 @@ import {
 
 const SERVER_API_KEY = process.env.REACT_APP_SERVER_API_KEY || 'http://localhost:3626';
 
+const formatStageLabel = (slot) => {
+    if (!slot) return '';
+    if (slot === 'viva') return 'Viva';
+    if (slot.startsWith('review')) return `Review ${slot.replace('review', '')}`;
+    return slot;
+};
+
 const CoordinatorProjectAttendance = () => {
-    const [totalHoursInput, setTotalHoursInput] = useState('');
+    const [validSlotTypes, setValidSlotTypes] = useState(['review0', 'review1', 'review2', 'review3', 'viva']);
+    const [reviewHoursInputs, setReviewHoursInputs] = useState({});
+    const [configuredReviewHours, setConfiguredReviewHours] = useState({});
     const [configuredHours, setConfiguredHours] = useState(0);
     const [programme, setProgramme] = useState('');
     const [sessionName, setSessionName] = useState('');
@@ -41,9 +50,20 @@ const CoordinatorProjectAttendance = () => {
                 axios.get(`${SERVER_API_KEY}/api/panels/coordinator/project-attendance-summary`, { headers })
             ]);
 
+            const slots = hoursRes.data.validSlotTypes || summaryRes.data.validSlotTypes || ['review0', 'review1', 'review2', 'review3', 'viva'];
+            const stageHours = hoursRes.data.reviewAttendanceHours || {};
             const currentTotal = hoursRes.data.totalAttendanceHours || 0;
+
+            setValidSlotTypes(slots);
+            setConfiguredReviewHours(stageHours);
             setConfiguredHours(currentTotal);
-            setTotalHoursInput(currentTotal > 0 ? currentTotal : '');
+
+            const initialInputs = {};
+            slots.forEach((slot) => {
+                const val = stageHours[slot];
+                initialInputs[slot] = val !== undefined && val !== null && Number(val) > 0 ? String(val) : '';
+            });
+            setReviewHoursInputs(initialInputs);
             setProgramme(hoursRes.data.programme || user.programme || 'B.E. CSE');
 
             setTeamsSummary(summaryRes.data.teams || []);
@@ -55,29 +75,50 @@ const CoordinatorProjectAttendance = () => {
         }
     };
 
+    const handleStageHourChange = (slot, value) => {
+        setReviewHoursInputs(prev => ({
+            ...prev,
+            [slot]: value
+        }));
+    };
+
+    const computedInputTotal = validSlotTypes.reduce((sum, slot) => {
+        const num = Number(reviewHoursInputs[slot] || 0);
+        return sum + (isNaN(num) || num < 0 ? 0 : num);
+    }, 0);
+
     const handleSaveTotalHours = async (e) => {
         if (e) e.preventDefault();
-        const parsed = Number(totalHoursInput);
-        if (isNaN(parsed) || parsed < 0) {
-            toast.error('Please enter a valid positive number of hours (e.g. 40, 45, 30, 35).');
-            return;
+        const payloadReviewHours = {};
+        for (const slot of validSlotTypes) {
+            const raw = reviewHoursInputs[slot];
+            const parsed = raw === '' || raw === undefined || raw === null ? 0 : Number(raw);
+            if (isNaN(parsed) || parsed < 0) {
+                toast.error(`Please enter a valid non-negative number of hours for ${formatStageLabel(slot)}.`);
+                return;
+            }
+            payloadReviewHours[slot] = parsed;
         }
 
         try {
             setSaving(true);
             const res = await axios.post(`${SERVER_API_KEY}/api/panels/coordinator/attendance-hours`, {
-                totalAttendanceHours: parsed,
+                reviewAttendanceHours: payloadReviewHours,
                 programme
             }, { headers });
 
-            toast.success(res.data.message || `Total attendance hours set to ${parsed} hours.`);
-            setConfiguredHours(parsed);
+            const savedTotal = res.data.totalAttendanceHours || 0;
+            const savedStageHours = res.data.reviewAttendanceHours || payloadReviewHours;
+            toast.success(res.data.message || `Attendance hours updated (Total: ${savedTotal} hours).`);
+            setConfiguredHours(savedTotal);
+            setConfiguredReviewHours(savedStageHours);
+
             // Refresh summary to reflect recalculated percentages
             const summaryRes = await axios.get(`${SERVER_API_KEY}/api/panels/coordinator/project-attendance-summary`, { headers });
             setTeamsSummary(summaryRes.data.teams || []);
         } catch (err) {
-            console.error('Error saving total attendance hours:', err);
-            toast.error(err.response?.data?.message || 'Failed to save total attendance hours.');
+            console.error('Error saving attendance hours:', err);
+            toast.error(err.response?.data?.message || 'Failed to save attendance hours.');
         } finally {
             setSaving(false);
         }
@@ -160,7 +201,7 @@ const CoordinatorProjectAttendance = () => {
                             </h2>
                         </div>
                         <p className="text-xs sm:text-sm text-slate-400 mt-1 max-w-xl leading-relaxed">
-                            Specify total required hours. Guide records recalculate real-time percentages instantaneously.
+                            Specify required hours for each review stage. Guide records recalculate real-time percentages instantaneously.
                         </p>
                     </div>
 
@@ -172,24 +213,37 @@ const CoordinatorProjectAttendance = () => {
                     </div>
                 </div>
 
-                <form onSubmit={handleSaveTotalHours} className="mt-6 pt-6 border-t border-[#1e2d48] flex flex-col sm:flex-row items-stretch sm:items-center justify-end gap-4">
-                    {/* Input & Action (Presets removed cleanly per request) */}
-                    <div className="flex items-center gap-3 flex-wrap">
-                        <div className="relative w-44">
-                            <input
-                                type="number"
-                                min="0"
-                                max="500"
-                                placeholder="e.g. 45"
-                                value={totalHoursInput}
-                                onChange={(e) => setTotalHoursInput(e.target.value)}
-                                className="neo-input w-full pl-3.5 pr-12 py-2 rounded-xl text-sm font-bold text-slate-100 placeholder-slate-500 font-mono"
-                            />
-                            <span className="absolute right-3.5 top-2.5 text-xs text-slate-400 font-bold uppercase">hrs</span>
-                        </div>
+                <form onSubmit={handleSaveTotalHours} className="mt-6 pt-6 border-t border-[#1e2d48] flex flex-col lg:flex-row lg:items-end justify-between gap-5">
+                    <div className="flex flex-wrap items-end gap-4 flex-1">
+                        {validSlotTypes.map((slot) => (
+                            <div key={slot} className="w-36 sm:w-40">
+                                <label className="block text-[11px] font-bold uppercase tracking-wider text-blue-300/90 mb-1.5">
+                                    {formatStageLabel(slot)}
+                                </label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        min="0"
+                                        max="500"
+                                        step="0.5"
+                                        placeholder="0"
+                                        value={reviewHoursInputs[slot] ?? ''}
+                                        onChange={(e) => handleStageHourChange(slot, e.target.value)}
+                                        className="neo-input w-full pl-3.5 pr-11 py-2 rounded-xl text-sm font-bold text-slate-100 placeholder-slate-500 font-mono"
+                                    />
+                                    <span className="absolute right-3 top-2.5 text-[10px] text-slate-400 font-bold uppercase">hrs</span>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+
+                    <div className="flex items-center gap-3 flex-shrink-0 justify-end">
+                        <span className="text-xs text-slate-400 font-mono whitespace-nowrap">
+                            Total: <strong className="text-slate-100">{computedInputTotal} hrs</strong>
+                        </span>
                         <button
                             type="submit"
-                            disabled={saving || !totalHoursInput}
+                            disabled={saving}
                             className="px-5 py-2.5 rounded-xl text-xs font-bold bg-blue-600 hover:bg-blue-500 text-white active:scale-[0.98] transition-all shadow-md disabled:opacity-50 disabled:cursor-not-allowed whitespace-nowrap flex items-center gap-2"
                         >
                             {saving ? (
@@ -245,13 +299,18 @@ const CoordinatorProjectAttendance = () => {
                                 <th className="px-6 py-4">Student Details</th>
                                 <th className="px-6 py-4">Register Number</th>
                                 <th className="px-6 py-4">Team &amp; Guide</th>
-                                <th className="px-6 py-4 text-center">Attendance</th>
+                                {validSlotTypes.map((slot) => (
+                                    <th key={slot} className="px-4 py-4 text-center whitespace-nowrap">
+                                        {formatStageLabel(slot)}
+                                    </th>
+                                ))}
+                                <th className="px-6 py-4 text-center whitespace-nowrap">Total Attendance</th>
                             </tr>
                         </thead>
                         <tbody className="divide-y divide-[#1e2d48] bg-[#111b2e] font-medium text-slate-300">
                             {filteredStudents.length === 0 ? (
                                 <tr>
-                                    <td colSpan="4" className="text-center py-12 text-slate-400 font-medium">
+                                    <td colSpan={4 + validSlotTypes.length} className="text-center py-12 text-slate-400 font-medium">
                                         <AlertTriangleIcon className="w-6 h-6 text-slate-500 mx-auto mb-2" />
                                         No student attendance records match the selected filter criteria.
                                     </td>
@@ -272,7 +331,17 @@ const CoordinatorProjectAttendance = () => {
                                             <div className="font-bold text-slate-100">{st.teamName}</div>
                                             <div className="text-[11px] text-slate-400 font-medium">Guide: {st.guideName}</div>
                                         </td>
-                                        <td className="px-6 py-4 text-center">
+                                        {validSlotTypes.map((slot) => {
+                                            const attended = st.reviewHours?.[slot] ?? 0;
+                                            const maxStage = configuredReviewHours?.[slot] ?? 0;
+                                            return (
+                                                <td key={slot} className="px-4 py-4 text-center whitespace-nowrap font-mono tabular-nums">
+                                                    <span className="font-bold text-slate-100">{attended}</span>
+                                                    <span className="text-slate-400"> / {maxStage}</span>
+                                                </td>
+                                            );
+                                        })}
+                                        <td className="px-6 py-4 text-center whitespace-nowrap">
                                             <span className="font-black text-slate-100 text-sm font-mono tabular-nums">{st.attendedHours}</span>
                                             <span className="text-slate-400 font-medium font-mono"> / {configuredHours} hrs</span>
                                         </td>

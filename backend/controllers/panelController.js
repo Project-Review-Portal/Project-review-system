@@ -1909,12 +1909,15 @@ exports.getPanelInstructions = async (req, res) => {
 exports.getCoordinatorAttendanceHours = async (req, res) => {
     try {
         const Config = require('../models/Config');
+        const { getReviewSettings, resolveStageHours } = require('../utils/reviewSettings');
         const rawProgramme = req.headers['x-selected-programme'] || req.query.programme || req.user.programme || 'B.E. CSE';
         let programme = String(rawProgramme).trim();
         if (programme.includes(',')) programme = programme.split(',')[0].trim();
         if (programme.toLowerCase() === 'ug' || programme === 'B.E COMPUTER SCIENCE AND ENGINEERING') {
             programme = 'B.E. CSE';
         }
+
+        const { numReviews, vivaRequired, review0Required, validSlotTypes } = await getReviewSettings(programme, req.sessionId);
 
         const configQuery = { programme };
         if (req.sessionId) configQuery.session = req.sessionId;
@@ -1924,11 +1927,22 @@ exports.getCoordinatorAttendanceHours = async (req, res) => {
             config = await Config.findOne({ programme });
         }
 
+        const { stageHours, totalHours } = resolveStageHours(
+            config?.reviewAttendanceHours,
+            validSlotTypes,
+            config ? (config.totalAttendanceHours || 0) : 0
+        );
+
         res.json({
             success: true,
             programme,
             sessionId: req.sessionId || null,
-            totalAttendanceHours: config ? (config.totalAttendanceHours || 0) : 0
+            numReviews,
+            vivaRequired,
+            review0Required,
+            validSlotTypes,
+            reviewAttendanceHours: stageHours,
+            totalAttendanceHours: totalHours
         });
     } catch (error) {
         console.error('Error fetching coordinator attendance hours:', error);
@@ -1936,14 +1950,15 @@ exports.getCoordinatorAttendanceHours = async (req, res) => {
     }
 };
 
-// Coordinator: Save/upload total attendance hours for current session and programme
+// Coordinator: Save/upload per-review attendance hours for current session and programme
 exports.saveCoordinatorAttendanceHours = async (req, res) => {
     try {
         const Config = require('../models/Config');
         const Attendance = require('../models/Attendance');
         const Team = require('../models/Team');
+        const { getReviewSettings, toPlainHoursMap, resolveStageHours } = require('../utils/reviewSettings');
 
-        const { totalAttendanceHours } = req.body;
+        const { totalAttendanceHours, reviewAttendanceHours } = req.body;
         const rawProgramme = req.body.programme || req.headers['x-selected-programme'] || req.query.programme || req.user.programme || 'B.E. CSE';
         let programme = String(rawProgramme).trim();
         if (programme.includes(',')) programme = programme.split(',')[0].trim();
@@ -1951,23 +1966,44 @@ exports.saveCoordinatorAttendanceHours = async (req, res) => {
             programme = 'B.E. CSE';
         }
 
-        const parsedHours = Number(totalAttendanceHours);
-        if (isNaN(parsedHours) || parsedHours < 0) {
-            return res.status(400).json({ message: 'Total attendance hours must be a valid positive number.' });
-        }
+        const { validSlotTypes } = await getReviewSettings(programme, req.sessionId);
 
         const configFilter = { programme };
         if (req.sessionId) configFilter.session = req.sessionId;
 
         let config = await Config.findOne(configFilter);
+
+        let parsedHours = 0;
+        let updatedStageMap = toPlainHoursMap(config?.reviewAttendanceHours);
+
+        if (reviewAttendanceHours && typeof reviewAttendanceHours === 'object' && !Array.isArray(reviewAttendanceHours)) {
+            for (const slot of validSlotTypes) {
+                const rawVal = reviewAttendanceHours[slot];
+                const num = rawVal === '' || rawVal === undefined || rawVal === null ? 0 : Number(rawVal);
+                if (isNaN(num) || num < 0) {
+                    return res.status(400).json({ message: `Attendance hours for ${slot} must be a valid non-negative number.` });
+                }
+                updatedStageMap[slot] = num;
+                parsedHours += num;
+            }
+        } else {
+            parsedHours = Number(totalAttendanceHours);
+            if (isNaN(parsedHours) || parsedHours < 0) {
+                return res.status(400).json({ message: 'Total attendance hours must be a valid positive number.' });
+            }
+        }
+
         if (!config) {
             config = new Config({
                 programme,
                 session: req.sessionId || null,
-                totalAttendanceHours: parsedHours
+                totalAttendanceHours: parsedHours,
+                reviewAttendanceHours: updatedStageMap
             });
         } else {
             config.totalAttendanceHours = parsedHours;
+            config.reviewAttendanceHours = updatedStageMap;
+            config.markModified('reviewAttendanceHours');
         }
         await config.save();
 
@@ -1987,8 +2023,14 @@ exports.saveCoordinatorAttendanceHours = async (req, res) => {
                     att.totalHours = parsedHours;
                     if (Array.isArray(att.studentAttendances)) {
                         att.studentAttendances.forEach(sa => {
+                            const { totalHours: studentAttended } = resolveStageHours(
+                                sa.reviewHours,
+                                validSlotTypes,
+                                sa.attendedHours || 0
+                            );
+                            sa.attendedHours = studentAttended;
                             if (parsedHours > 0) {
-                                sa.attendancePercentage = Number((( (sa.attendedHours || 0) / parsedHours ) * 100).toFixed(2));
+                                sa.attendancePercentage = Math.min(100, Number(((studentAttended / parsedHours) * 100).toFixed(2)));
                             } else {
                                 sa.attendancePercentage = 0;
                             }
@@ -2001,10 +2043,14 @@ exports.saveCoordinatorAttendanceHours = async (req, res) => {
             console.warn('Warning syncing attendance percentage updates:', syncErr.message);
         }
 
+        const { stageHours } = resolveStageHours(updatedStageMap, validSlotTypes, parsedHours);
+
         res.json({
             success: true,
-            message: `Total attendance hours for ${programme} updated to ${parsedHours} hours.`,
+            message: `Attendance hours for ${programme} updated (Total: ${parsedHours} hours).`,
             totalAttendanceHours: parsedHours,
+            reviewAttendanceHours: stageHours,
+            validSlotTypes,
             programme
         });
     } catch (error) {
@@ -2019,6 +2065,7 @@ exports.getCoordinatorProjectAttendanceSummary = async (req, res) => {
         const Config = require('../models/Config');
         const Attendance = require('../models/Attendance');
         const Team = require('../models/Team');
+        const { getReviewSettings, resolveStageHours } = require('../utils/reviewSettings');
 
         const rawProgramme = req.headers['x-selected-programme'] || req.query.programme || req.user.programme || 'B.E. CSE';
         let programme = String(rawProgramme).trim();
@@ -2027,13 +2074,19 @@ exports.getCoordinatorProjectAttendanceSummary = async (req, res) => {
             programme = 'B.E. CSE';
         }
 
+        const { numReviews, vivaRequired, review0Required, validSlotTypes } = await getReviewSettings(programme, req.sessionId);
+
         const configQuery = { programme };
         if (req.sessionId) configQuery.session = req.sessionId;
         let config = await Config.findOne(configQuery);
         if (!config && req.sessionId) {
             config = await Config.findOne({ programme });
         }
-        const totalAttendanceHours = config ? (config.totalAttendanceHours || 0) : 0;
+        const { stageHours: reviewAttendanceHours, totalHours: totalAttendanceHours } = resolveStageHours(
+            config?.reviewAttendanceHours,
+            validSlotTypes,
+            config ? (config.totalAttendanceHours || 0) : 0
+        );
 
         const teamQuery = { status: 'approved' };
         if (programme) teamQuery.programme = programme;
@@ -2059,39 +2112,39 @@ exports.getCoordinatorProjectAttendanceSummary = async (req, res) => {
             attMap[att.team.toString()] = att;
         });
 
+        const buildStudentSummary = (userObj, att, isLeader) => {
+            const sa = att?.studentAttendances?.find(s => s.student.toString() === userObj._id.toString());
+            const { stageHours: reviewHours, totalHours: attendedHours } = resolveStageHours(
+                sa?.reviewHours,
+                validSlotTypes,
+                sa ? (sa.attendedHours || 0) : 0
+            );
+            const percentage = totalAttendanceHours > 0
+                ? Math.min(100, Number(((attendedHours / totalAttendanceHours) * 100).toFixed(2)))
+                : (sa?.attendancePercentage || 0);
+            return {
+                studentId: userObj._id,
+                username: userObj.username,
+                name: userObj.name,
+                isLeader,
+                reviewHours,
+                attendedHours,
+                totalHours: totalAttendanceHours,
+                attendancePercentage: percentage
+            };
+        };
+
         const summary = teams.map(team => {
             const att = attMap[team._id.toString()];
             const allStudents = [];
 
             if (team.teamLeader) {
-                const sa = att?.studentAttendances?.find(s => s.student.toString() === team.teamLeader._id.toString());
-                const attendedHours = sa ? (sa.attendedHours || 0) : 0;
-                const percentage = totalAttendanceHours > 0 ? Number(((attendedHours / totalAttendanceHours) * 100).toFixed(2)) : (sa?.attendancePercentage || 0);
-                allStudents.push({
-                    studentId: team.teamLeader._id,
-                    username: team.teamLeader.username,
-                    name: team.teamLeader.name,
-                    isLeader: true,
-                    attendedHours,
-                    totalHours: totalAttendanceHours,
-                    attendancePercentage: percentage
-                });
+                allStudents.push(buildStudentSummary(team.teamLeader, att, true));
             }
 
             if (Array.isArray(team.members)) {
                 team.members.forEach(m => {
-                    const sa = att?.studentAttendances?.find(s => s.student.toString() === m._id.toString());
-                    const attendedHours = sa ? (sa.attendedHours || 0) : 0;
-                    const percentage = totalAttendanceHours > 0 ? Number(((attendedHours / totalAttendanceHours) * 100).toFixed(2)) : (sa?.attendancePercentage || 0);
-                    allStudents.push({
-                        studentId: m._id,
-                        username: m.username,
-                        name: m.name,
-                        isLeader: false,
-                        attendedHours,
-                        totalHours: totalAttendanceHours,
-                        attendancePercentage: percentage
-                    });
+                    allStudents.push(buildStudentSummary(m, att, false));
                 });
             }
 
@@ -2102,6 +2155,7 @@ exports.getCoordinatorProjectAttendanceSummary = async (req, res) => {
                 guide: team.guidePreference ? { id: team.guidePreference._id, name: team.guidePreference.name, username: team.guidePreference.username } : null,
                 panel: team.panel ? { id: team.panel._id, name: team.panel.name } : null,
                 totalAttendanceHours,
+                reviewAttendanceHours,
                 students: allStudents,
                 lastUpdated: att?.lastUpdated || null
             };
@@ -2110,6 +2164,11 @@ exports.getCoordinatorProjectAttendanceSummary = async (req, res) => {
         res.json({
             success: true,
             programme,
+            numReviews,
+            vivaRequired,
+            review0Required,
+            validSlotTypes,
+            reviewAttendanceHours,
             totalAttendanceHours,
             teams: summary
         });

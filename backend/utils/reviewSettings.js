@@ -35,4 +35,45 @@ const getReviewSettings = async (programme = null, sessionId = null) => {
     return { numReviews, vivaRequired, review0Required, validSlotTypes };
 };
 
-module.exports = { getReviewSettings };
+/**
+ * Converts a Mongoose Map or plain object of stage hours into a plain numeric object.
+ */
+const toPlainHoursMap = (raw) => {
+    if (!raw) return {};
+    const source = raw instanceof Map
+        ? Object.fromEntries(raw.entries())
+        : (typeof raw.toObject === 'function' ? raw.toObject() : raw);
+    const result = {};
+    Object.entries(source || {}).forEach(([k, v]) => {
+        const num = Number(v);
+        result[k] = Number.isFinite(num) && num >= 0 ? num : 0;
+    });
+    return result;
+};
+
+/**
+ * Builds an ordered map of hours for active validSlotTypes and returns the active sum.
+ */
+const resolveStageHours = (rawMap, validSlotTypes, legacyTotal = 0) => {
+    const plain = toPlainHoursMap(rawMap);
+    const stageHours = {};
+    let hasConfiguredStage = false;
+    let total = 0;
+
+    validSlotTypes.forEach((slot) => {
+        if (Object.prototype.hasOwnProperty.call(plain, slot)) {
+            hasConfiguredStage = true;
+        }
+        const val = plain[slot] ?? 0;
+        stageHours[slot] = val;
+        total += val;
+    });
+
+    return {
+        stageHours,
+        hasConfiguredStage,
+        totalHours: hasConfiguredStage ? total : (Number(legacyTotal) || 0)
+    };
+};
+
+module.exports = { getReviewSettings, toPlainHoursMap, resolveStageHours };
