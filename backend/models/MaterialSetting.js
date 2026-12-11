@@ -8,6 +8,12 @@ const MaterialSettingSchema = new mongoose.Schema({
     required: false,
     default: null,
   },
+  component: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'MaterialComponent',
+    required: false,
+    default: null,
+  },
   programme: {
     type: String,
     required: true,

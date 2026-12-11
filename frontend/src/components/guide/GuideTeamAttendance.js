@@ -11,13 +11,22 @@ import {
 
 const SERVER_API_KEY = process.env.REACT_APP_SERVER_API_KEY || 'http://localhost:3626';
 
+const formatStageLabel = (slot) => {
+    if (!slot) return '';
+    if (slot === 'viva') return 'Viva';
+    if (slot.startsWith('review')) return `Review ${slot.replace('review', '')}`;
+    return slot;
+};
+
 const GuideTeamAttendance = () => {
     const location = useLocation();
     const [teams, setTeams] = useState([]);
+    const [validSlotTypes, setValidSlotTypes] = useState(['review0', 'review1', 'review2', 'review3', 'viva']);
+    const [reviewAttendanceHours, setReviewAttendanceHours] = useState({});
     const [totalAttendanceHours, setTotalAttendanceHours] = useState(0);
     const [loading, setLoading] = useState(true);
     const [savingTeamId, setSavingTeamId] = useState(null);
-    const [localAttendance, setLocalAttendance] = useState({}); // { [teamId]: { [studentId]: hours } }
+    const [localAttendance, setLocalAttendance] = useState({}); // { [teamId]: { [studentId]: { [slot]: hours } } }
 
     const token = localStorage.getItem('token');
     const headers = { Authorization: `Bearer ${token}` };
@@ -35,17 +44,25 @@ const GuideTeamAttendance = () => {
             setLoading(true);
             const res = await axios.get(`${SERVER_API_KEY}/api/guide/team-attendance`, { headers });
             const fetchedTeams = res.data.teams || [];
+            const slots = res.data.validSlotTypes || ['review0', 'review1', 'review2', 'review3', 'viva'];
+            const stageMaxMap = res.data.reviewAttendanceHours || {};
             const benchmarkHours = res.data.totalAttendanceHours || 0;
 
             setTeams(fetchedTeams);
+            setValidSlotTypes(slots);
+            setReviewAttendanceHours(stageMaxMap);
             setTotalAttendanceHours(benchmarkHours);
 
             // Initialize local input state from fetched data
             const initialMap = {};
             fetchedTeams.forEach(team => {
+                const teamSlots = team.validSlotTypes || slots;
                 initialMap[team._id] = {};
                 (team.students || []).forEach(student => {
-                    initialMap[team._id][student.studentId] = student.attendedHours ?? 0;
+                    initialMap[team._id][student.studentId] = {};
+                    teamSlots.forEach(slot => {
+                        initialMap[team._id][student.studentId][slot] = student.reviewHours?.[slot] ?? 0;
+                    });
                 });
             });
             setLocalAttendance(initialMap);
@@ -57,30 +74,40 @@ const GuideTeamAttendance = () => {
         }
     };
 
-    const handleHourChange = (teamId, studentId, value) => {
+    const handleStageHourChange = (teamId, studentId, slot, value) => {
         const numVal = value === '' ? '' : Math.max(0, Number(value));
         setLocalAttendance(prev => ({
             ...prev,
             [teamId]: {
                 ...(prev[teamId] || {}),
-                [studentId]: numVal
+                [studentId]: {
+                    ...((prev[teamId] || {})[studentId] || {}),
+                    [slot]: numVal
+                }
             }
         }));
     };
 
-    const handleSetTeamAllHours = (teamId, hours) => {
+    const handleSetTeamAllHours = (teamId, mode) => {
         const team = teams.find(t => t._id === teamId);
         if (!team) return;
+        const teamSlots = team.validSlotTypes || validSlotTypes;
+        const teamMaxMap = team.reviewAttendanceHours || reviewAttendanceHours;
+
         const newTeamHours = {};
         (team.students || []).forEach(s => {
-            newTeamHours[s.studentId] = hours;
+            newTeamHours[s.studentId] = {};
+            teamSlots.forEach(slot => {
+                const maxVal = Number(teamMaxMap[slot] || 0);
+                newTeamHours[s.studentId][slot] = mode === 'full'
+                    ? maxVal
+                    : Number((maxVal / 2).toFixed(1));
+            });
         });
+
         setLocalAttendance(prev => ({
             ...prev,
-            [teamId]: {
-                ...(prev[teamId] || {}),
-                ...newTeamHours
-            }
+            [teamId]: newTeamHours
         }));
     };
 
@@ -88,11 +115,20 @@ const GuideTeamAttendance = () => {
         const team = teams.find(t => t._id === teamId);
         if (!team) return;
 
+        const teamSlots = team.validSlotTypes || validSlotTypes;
+        const teamTotalMax = team.totalAttendanceHours ?? totalAttendanceHours;
         const teamHours = localAttendance[teamId] || {};
-        const studentAttendances = (team.students || []).map(s => ({
-            studentId: s.studentId,
-            attendedHours: Number(teamHours[s.studentId] || 0)
-        }));
+        const studentAttendances = (team.students || []).map(s => {
+            const studentStageMap = teamHours[s.studentId] || {};
+            const reviewHours = {};
+            teamSlots.forEach(slot => {
+                reviewHours[slot] = Math.max(0, Number(studentStageMap[slot] || 0));
+            });
+            return {
+                studentId: s.studentId,
+                reviewHours
+            };
+        });
 
         try {
             setSavingTeamId(teamId);
@@ -102,19 +138,27 @@ const GuideTeamAttendance = () => {
             }, { headers });
 
             toast.success(res.data.message || `Attendance for ${team.teamName} saved successfully.`);
-            // Update local teams state with updated percentages
+            // Update local teams state with updated stage hours and percentages
             setTeams(prevTeams => prevTeams.map(t => {
                 if (t._id !== teamId) return t;
                 return {
                     ...t,
                     lastUpdated: new Date().toISOString(),
                     students: t.students.map(s => {
-                        const newHours = Number(teamHours[s.studentId] || 0);
-                        const newPct = totalAttendanceHours > 0
-                            ? Number(((newHours / totalAttendanceHours) * 100).toFixed(2))
+                        const studentStageMap = teamHours[s.studentId] || {};
+                        const reviewHours = {};
+                        let newHours = 0;
+                        teamSlots.forEach(slot => {
+                            const val = Math.max(0, Number(studentStageMap[slot] || 0));
+                            reviewHours[slot] = val;
+                            newHours += val;
+                        });
+                        const newPct = teamTotalMax > 0
+                            ? Math.min(100, Number(((newHours / teamTotalMax) * 100).toFixed(2)))
                             : 0;
                         return {
                             ...s,
+                            reviewHours,
                             attendedHours: newHours,
                             attendancePercentage: newPct
                         };
@@ -184,6 +228,12 @@ const GuideTeamAttendance = () => {
                     {teams.map(team => {
                         const isTargeted = targetTeamId && targetTeamId === team._id;
                         const isSaving = savingTeamId === team._id;
+                        const teamSlots = team.validSlotTypes || validSlotTypes;
+                        const teamMaxMap = team.reviewAttendanceHours || reviewAttendanceHours;
+                        const teamTotalMax = team.totalAttendanceHours ?? totalAttendanceHours;
+                        const halfTotalHours = Number(
+                            teamSlots.reduce((sum, slot) => sum + Number(((teamMaxMap[slot] || 0) / 2).toFixed(1)), 0).toFixed(1)
+                        );
                         return (
                             <div
                                 key={team._id}
@@ -213,22 +263,22 @@ const GuideTeamAttendance = () => {
                                     </div>
 
                                     {/* Team Quick Fill Controls */}
-                                    {totalAttendanceHours > 0 && (
+                                    {teamTotalMax > 0 && (
                                         <div className="flex items-center gap-2 flex-wrap">
                                             <span className="text-[10px] font-bold text-blue-300/80 uppercase tracking-wider">Team Fill:</span>
                                             <button
                                                 type="button"
-                                                onClick={() => handleSetTeamAllHours(team._id, totalAttendanceHours)}
+                                                onClick={() => handleSetTeamAllHours(team._id, 'full')}
                                                 className="px-3 py-1.5 text-xs font-bold rounded-xl bg-[#0d1526] border border-[#2a4370] text-blue-200 hover:bg-blue-600 hover:border-blue-500 hover:text-white active:scale-95 transition shadow-xs font-mono"
                                             >
-                                                All Full ({totalAttendanceHours}h)
+                                                All Full ({teamTotalMax}h)
                                             </button>
                                             <button
                                                 type="button"
-                                                onClick={() => handleSetTeamAllHours(team._id, Math.round(totalAttendanceHours / 2))}
+                                                onClick={() => handleSetTeamAllHours(team._id, 'half')}
                                                 className="px-3 py-1.5 text-xs font-bold rounded-xl bg-[#0d1526] border border-[#2a4370] text-blue-200 hover:bg-blue-600 hover:border-blue-500 hover:text-white active:scale-95 transition shadow-xs font-mono"
                                             >
-                                                All Half ({Math.round(totalAttendanceHours / 2)}h)
+                                                All Half ({halfTotalHours}h)
                                             </button>
                                         </div>
                                     )}
@@ -241,12 +291,31 @@ const GuideTeamAttendance = () => {
                                             <tr>
                                                 <th className="px-6 py-4">Student Member</th>
                                                 <th className="px-6 py-4">Register Number</th>
-                                                <th className="px-6 py-4">Attended Hours</th>
+                                                {teamSlots.map((slot) => (
+                                                    <th key={slot} className="px-4 py-4 whitespace-nowrap">
+                                                        <div>{formatStageLabel(slot)}</div>
+                                                        {teamMaxMap[slot] > 0 && (
+                                                            <div className="text-[10px] font-medium text-blue-300/70 lowercase mt-0.5 font-mono">
+                                                                max {teamMaxMap[slot]} hrs
+                                                            </div>
+                                                        )}
+                                                    </th>
+                                                ))}
+                                                <th className="px-6 py-4 text-center whitespace-nowrap">Total Hours</th>
                                             </tr>
                                         </thead>
                                         <tbody className="divide-y divide-[#1e3050] bg-[#111b2e] font-medium text-blue-100">
                                             {(team.students || []).map(student => {
-                                                const currentHours = localAttendance[team._id]?.[student.studentId] ?? student.attendedHours ?? 0;
+                                                const studentStageMap = localAttendance[team._id]?.[student.studentId] || student.reviewHours || {};
+                                                const liveTotal = Number(
+                                                    teamSlots.reduce((sum, slot) => {
+                                                        const num = Number(studentStageMap[slot] || 0);
+                                                        return sum + (isNaN(num) || num < 0 ? 0 : num);
+                                                    }, 0).toFixed(2)
+                                                );
+                                                const livePct = teamTotalMax > 0
+                                                    ? Math.min(100, Number(((liveTotal / teamTotalMax) * 100).toFixed(1)))
+                                                    : 0;
 
                                                 return (
                                                     <tr key={student.studentId} className="hover:bg-[#172642] transition-colors">
@@ -258,26 +327,49 @@ const GuideTeamAttendance = () => {
                                                                 </span>
                                                             )}
                                                         </td>
-                                                        <td className="px-6 py-4 font-mono font-semibold text-blue-200 tabular-nums">
+                                                        <td className="px-6 py-4 font-mono font-semibold text-blue-200 tabular-nums whitespace-nowrap">
                                                             {student.username}
                                                         </td>
-                                                        <td className="px-6 py-4">
-                                                            <div className="flex items-center gap-2">
-                                                                <input
-                                                                    type="number"
-                                                                    min="0"
-                                                                    max={totalAttendanceHours > 0 ? totalAttendanceHours * 2 : 500}
-                                                                    step="0.5"
-                                                                    value={currentHours}
-                                                                    onChange={(e) => handleHourChange(team._id, student.studentId, e.target.value)}
-                                                                    className="neo-input w-24 px-3 py-1.5 rounded-xl text-sm font-black text-slate-100 font-mono"
-                                                                />
-                                                                {totalAttendanceHours > 0 && (
-                                                                    <span className="text-xs text-blue-300/80 font-semibold font-mono">
-                                                                        / {totalAttendanceHours} hrs
-                                                                    </span>
+                                                        {teamSlots.map((slot) => {
+                                                            const stageMax = Number(teamMaxMap[slot] || 0);
+                                                            const currentVal = studentStageMap[slot] ?? 0;
+                                                            return (
+                                                                <td key={slot} className="px-4 py-4 whitespace-nowrap">
+                                                                    <div className="flex items-center gap-1.5">
+                                                                        <input
+                                                                            type="number"
+                                                                            min="0"
+                                                                            max={stageMax > 0 ? stageMax : 500}
+                                                                            step="0.5"
+                                                                            value={currentVal}
+                                                                            onChange={(e) => handleStageHourChange(team._id, student.studentId, slot, e.target.value)}
+                                                                            className="neo-input w-20 px-2.5 py-1.5 rounded-xl text-sm font-black text-slate-100 font-mono"
+                                                                        />
+                                                                        {stageMax > 0 && (
+                                                                            <span className="text-[11px] text-blue-300/80 font-semibold font-mono">
+                                                                                / {stageMax}h
+                                                                            </span>
+                                                                        )}
+                                                                    </div>
+                                                                </td>
+                                                            );
+                                                        })}
+                                                        <td className="px-6 py-4 text-center whitespace-nowrap">
+                                                            <div className="font-mono">
+                                                                <span className="font-black text-slate-100 text-sm tabular-nums">{liveTotal}</span>
+                                                                {teamTotalMax > 0 && (
+                                                                    <span className="text-xs text-blue-300/80 font-semibold"> / {teamTotalMax} hrs</span>
                                                                 )}
                                                             </div>
+                                                            {teamTotalMax > 0 && (
+                                                                <span className={`inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full font-mono ${
+                                                                    livePct >= 75
+                                                                        ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/35'
+                                                                        : 'bg-amber-500/20 text-amber-300 border border-amber-500/35'
+                                                                }`}>
+                                                                    {livePct}%
+                                                                </span>
+                                                            )}
                                                         </td>
                                                     </tr>
                                                 );

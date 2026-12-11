@@ -5,6 +5,12 @@ const auth = require('../middleware/auth');
 const authorize = require('../middleware/authorize');
 const { materialUpload } = require('../middleware/upload');
 
+// Component Routes (Coordinator only)
+router.get('/components', auth, authorize(['coordinator', 'assistant coordinator']), materialController.getMaterialComponents);
+router.post('/components', auth, authorize(['coordinator']), materialController.createMaterialComponent);
+router.put('/components/:id', auth, authorize(['coordinator']), materialController.updateMaterialComponent);
+router.delete('/components/:id', auth, authorize(['coordinator']), materialController.deleteMaterialComponent);
+
 // Setting Routes (Coordinator only)
 router.get('/settings', auth, authorize(['coordinator', 'assistant coordinator']), materialController.getMaterialSettings);
 router.post('/settings', auth, authorize(['coordinator']), materialController.createMaterialSetting);

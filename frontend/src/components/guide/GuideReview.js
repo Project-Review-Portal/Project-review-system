@@ -53,7 +53,9 @@ const GuideReview = () => {
                 headers: { Authorization: `Bearer ${token}` }
             });
             
-            let fetchedPanels = res.data || [];
+            let fetchedPanels = (res.data || []).filter(
+                p => String(p.panelType || 'review').toLowerCase() !== 'viva'
+            );
             if (selectedProgramme) {
                 const normSelected = selectedProgramme.replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
                 fetchedPanels = fetchedPanels.filter(p => {

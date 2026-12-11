@@ -64,7 +64,9 @@ const AdminManageReviewSchedules = ({ programme }) => {
                 axios.get(`${SERVER_API_KEY}/api/auth/review-settings`, { headers }).catch(() => ({ data: {} }))
             ]);
 
-            let fetchedPanels = panelsRes.data || [];
+            let fetchedPanels = (panelsRes.data || []).filter(
+                p => String(p.panelType || 'review').toLowerCase() !== 'viva'
+            );
             if (effectiveProg) {
                 const targetProg = normalizeProgramme(effectiveProg);
                 fetchedPanels = fetchedPanels.filter(p => normalizeProgramme(p.programme) === targetProg);

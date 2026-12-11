@@ -1,18 +1,32 @@
 const Team = require('../models/Team');
 const DesignationTeamLimit = require('../models/DesignationTeamLimit');
+const FacultyTeamLimit = require('../models/FacultyTeamLimit');
 
 const mongoose = require('mongoose');
 
 async function buildDesignationLimitMap(programmeType, sessionId = null) {
     const progType = programmeType || 'B.E. CSE';
     const query = sessionId ? { session: sessionId } : {};
-    const limits = await DesignationTeamLimit.find(query);
+    const [limits, facultyLimits] = await Promise.all([
+        DesignationTeamLimit.find(query),
+        FacultyTeamLimit.find(query)
+    ]);
+
+    const isBE = progType === 'UG' || progType === 'B.E COMPUTER SCIENCE AND ENGINEERING' || progType === 'B.E. CSE';
     const map = new Map();
     for (const entry of limits) {
-        const isBE = progType === 'UG' || progType === 'B.E COMPUTER SCIENCE AND ENGINEERING' || progType === 'B.E. CSE';
         const limitVal = isBE ? entry.ugLimit : entry.pgLimit;
         map.set(entry.designation.trim().toLowerCase(), limitVal);
     }
+
+    const facultyMap = new Map();
+    for (const entry of facultyLimits) {
+        if (entry.faculty) {
+            const limitVal = isBE ? entry.ugLimit : entry.pgLimit;
+            facultyMap.set(entry.faculty.toString(), limitVal);
+        }
+    }
+    map.facultyLimits = facultyMap;
     return map;
 }
 
@@ -54,7 +68,20 @@ async function getTeamCountsByGuideIds(guideIds, programmeType, sessionId = null
 }
 
 function resolveGuideLimitStatus(guide, currentCount, limitMap) {
-    const designationKey = (guide.designation || '').trim().toLowerCase();
+    const guideId = guide && (guide._id || guide.id) ? (guide._id || guide.id).toString() : '';
+
+    // Priority 1: Exceptional Faculty Team Limit
+    if (guideId && limitMap.facultyLimits && limitMap.facultyLimits.has(guideId)) {
+        const teamLimit = limitMap.facultyLimits.get(guideId);
+        return {
+            canRequest: currentCount < teamLimit,
+            teamLimit,
+            currentTeamCount: currentCount
+        };
+    }
+
+    // Priority 2: Designation Team Limit
+    const designationKey = ((guide && guide.designation) || '').trim().toLowerCase();
 
     if (!designationKey || !limitMap.has(designationKey)) {
         return {

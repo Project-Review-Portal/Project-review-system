@@ -17,6 +17,11 @@ const configSchema = new mongoose.Schema({
         default: 0,
         min: 0
     },
+    reviewAttendanceHours: {
+        type: Map,
+        of: Number,
+        default: {}
+    },
     guideSelectionStartDate: {
         type: Date,
         default: null,
@@ -65,4 +70,4 @@ const configSchema = new mongoose.Schema({
 // One config document per programme and session
 configSchema.index({ programme: 1, session: 1 }, { unique: true });
 
-module.exports = mongoose.model('Config', configSchema);
+module.exports = mongoose.model('Config', configSchema);
